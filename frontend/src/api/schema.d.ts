@@ -543,6 +543,8 @@ export interface components {
              * @enum {string}
              */
             basis: "per90" | "rate";
+            /** Category */
+            category: string;
             /** Code */
             code: string;
             /** Description */
@@ -552,6 +554,8 @@ export interface components {
              * @enum {string}
              */
             direction: "higher" | "lower" | "none";
+            /** Display Order */
+            display_order: number;
             /** Kind */
             kind: string;
             /** Label */

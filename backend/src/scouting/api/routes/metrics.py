@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from scouting.api.errors import ERROR_RESPONSES, not_found
 from scouting.api.schemas import MetricOut, MetricsOut
-from scouting.metrics.registry import BY_CODE, REGISTRY, MetricDef
+from scouting.metrics.registry import BY_CODE, CATEGORY_OF, DISPLAY_ORDER, REGISTRY, MetricDef
 
 router = APIRouter(tags=["metrics"], responses=ERROR_RESPONSES)
 
@@ -15,6 +15,8 @@ def metric_out(m: MetricDef) -> MetricOut:
     return MetricOut(
         code=m.code,
         label=m.label,
+        category=CATEGORY_OF[m.code],
+        display_order=DISPLAY_ORDER[m.code],
         unit=m.unit,
         kind=m.kind,
         source=m.source,

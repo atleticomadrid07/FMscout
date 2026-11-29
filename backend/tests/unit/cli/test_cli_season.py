@@ -605,3 +605,20 @@ def test_report_templates(seeded: None) -> None:
     assert "warning: no CB peer group this season" in out
     assert "error" not in out
     assert "see the findings above" in out
+
+
+def test_requests_line_counts_stale_responses_served_offline() -> None:
+    from scouting.adapters.pitchapi.cache import FetchStats
+    from scouting.cli.main import _requests
+
+    # The total must not depend on the date the tests run (a cached league list goes stale
+    # after 7 days but is still served offline).
+    fresh = FetchStats(cache_hits=28)
+    stale = FetchStats(cache_hits=27, stale_served_offline=1)
+    assert _requests(fresh, offline=True) == "  requests: 0 to PitchAPI, 28 from cache (offline)"
+    assert _requests(stale, offline=True) == (
+        "  requests: 0 to PitchAPI, 28 from cache (offline) · 1 past their refresh date"
+    )
+    assert _requests(FetchStats(cache_hits=2, network_fetches=3), offline=False) == (
+        "  requests: 3 to PitchAPI, 2 from cache"
+    )

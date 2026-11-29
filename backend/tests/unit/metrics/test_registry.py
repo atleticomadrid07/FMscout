@@ -146,3 +146,21 @@ def test_direction_follows_higher_is_better_unless_a_style_metric() -> None:
     assert {m.code for m in REGISTRY if m.direction == "none"} == {
         "launch_pct", "avg_pass_length", "corners",
     }  # fmt: skip
+
+
+def test_every_metric_has_exactly_one_display_category() -> None:
+    from scouting.metrics.registry import CATEGORIES, CATEGORY_OF, REGISTRY
+
+    listed = [code for codes in CATEGORIES.values() for code in codes]
+    assert len(listed) == len(set(listed))  # no metric in two categories
+    assert set(listed) == {m.code for m in REGISTRY}
+    assert all(CATEGORY_OF[m.code] in CATEGORIES for m in REGISTRY)
+
+
+def test_display_order_follows_the_categories() -> None:
+    from scouting.metrics.registry import CATEGORIES, CATEGORY_OF, DISPLAY_ORDER
+
+    ordered = sorted(DISPLAY_ORDER, key=DISPLAY_ORDER.__getitem__)
+    assert sorted(DISPLAY_ORDER.values()) == list(range(len(DISPLAY_ORDER)))
+    assert list(dict.fromkeys(CATEGORY_OF[c] for c in ordered)) == list(CATEGORIES)
+    assert ordered[:3] == ["goals", "shots", "shots_on_target"]
