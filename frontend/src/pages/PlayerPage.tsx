@@ -7,6 +7,8 @@ import { ErrorNote, Loading } from '../components/Status'
 import { PANELS, TABS } from '../panels/registry'
 import type { PanelContext } from '../panels/types'
 import { useScope } from '../state/scope'
+import { rankedRole, templatesFor } from '../viewmodels/rankGroup'
+import { AgainstSelect } from './player/AgainstSelect'
 import { CoverageNotes } from './player/CoverageNotes'
 import styles from './player/Player.module.css'
 import { PlayerFacts, PlayerHeader } from './player/PlayerHeader'
@@ -15,7 +17,8 @@ import { SixOrEight } from './player/SixOrEight'
 import { MIN_THRESHOLD, ThresholdControl } from './player/ThresholdControl'
 
 /** Player profile: his main info at the top, then tabs of panels. The URL keeps the season
- * (`s`), the tab (`tab`), a custom group threshold (`min`) and each panel's own settings. */
+ * (`s`), the tab (`tab`), a custom group threshold (`min`), the position he's ranked
+ * against (`against`, by default the template's: viewmodels/rankGroup) and each panel's own settings. */
 export function PlayerPage() {
   const { id = '' } = useParams()
   const { key, scope } = useScope()
@@ -31,17 +34,26 @@ export function PlayerPage() {
     { params: { path: { player_id: id }, query: { scope: key ?? '' } } },
     { enabled: ready },
   )
-  // The group at the chosen threshold (stats is cheap and cached; panels reuse it).
+  const templates = $api.useQuery('get', '/api/v1/templates', {}, { staleTime: Infinity })
+  const tpl = params.get('tpl')
+  const againstParam = params.get('against')
+  // Until the templates are in, a position in the URL can't be checked.
+  const undecided = (tpl !== null || againstParam !== null) && templates.isPending
+  const templateList = templates.data?.templates ?? []
+  const role = player.data ? rankedRole(player.data, templateList, tpl, againstParam) : null
+  const against = role === null || role === player.data?.peer_role ? undefined : role
+
+  // The group at the chosen threshold and position (cheap and cached).
   const groupAtThreshold = $api.useQuery(
     'get',
     '/api/v1/players/{player_id}/stats',
     {
       params: {
         path: { player_id: id },
-        query: { scope: key ?? '', metrics: 'goals,saves', min_minutes: minMinutes },
+        query: { scope: key ?? '', metrics: 'goals,saves', min_minutes: minMinutes, against },
       },
     },
-    { enabled: ready && player.data?.peer_role != null },
+    { enabled: ready && !undecided && role !== null },
   )
 
   function setParam(name: string, value: string | null) {
@@ -53,34 +65,55 @@ export function PlayerPage() {
     })
   }
 
-  if (!ready || player.isPending) return <Loading />
+  if (!ready || player.isPending || undecided) return <Loading />
   if (player.isError) return <ErrorNote error={player.error} />
   const p = player.data
   const storedMin = scope?.min_minutes ?? null
-  const group = minMinutes === undefined ? p.group : (groupAtThreshold.data?.group ?? null)
-  const context: PanelContext = { player: p, scope: key, minMinutes }
+  const group =
+    minMinutes === undefined && against === undefined
+      ? p.group
+      : (groupAtThreshold.data?.group ?? null)
+  const context: PanelContext = { player: p, scope: key, minMinutes, against }
 
   return (
     <div className={styles.page}>
       <section className={styles.profile} aria-label="Player">
         <PlayerHeader player={p} />
         <PlayerFacts player={p} />
-        {p.peer_role && (
-          <div className={styles.groupRow}>
-            <p className={styles.groupLine}>
-              Percentiles vs{' '}
-              {group ? <GroupBadge group={group} /> : <span className={styles.muted}>—</span>}
-            </p>
+        <div className={styles.groupRow}>
+          <p className={styles.groupLine}>
+            Percentiles vs{' '}
+            {group ? <GroupBadge group={group} /> : <span className={styles.muted}>—</span>}
+            {against !== undefined && (
+              <span
+                className={styles.flag}
+                title="He's ranked against these players without being counted as one of them"
+              >
+                outside his position
+              </span>
+            )}
+          </p>
+          <AgainstSelect
+            options={templatesFor(p, templateList)}
+            value={role}
+            own={p.peer_role}
+            onChange={(next) => {
+              // Only written when it differs from what the template already implies.
+              const implied = rankedRole(p, templateList, tpl, null)
+              setParam('against', next === implied ? null : next)
+            }}
+          />
+          {role !== null && (
             <ThresholdControl
               key={minMinutes ?? 'stored'}
               current={minMinutes ?? storedMin ?? MIN_THRESHOLD}
               stored={storedMin}
               onChange={(m) => setParam('min', m === null ? null : String(m))}
             />
-          </div>
-        )}
+          )}
+        </div>
       </section>
-      <CoverageNotes player={p} />
+      <CoverageNotes player={p} ranked={against !== undefined} />
       {p.six_or_eight && <SixOrEight block={p.six_or_eight} />}
 
       <Tabs.Root

@@ -1,6 +1,6 @@
 # PHASE4_UI.md: MVP UI design
 
-Status: **approved 2026-11-23 ("All recommended : Go"); 4a and 4b built and verified; 4c-1 delivered 2026-11-29; work continues in Claude Code in the repo (2026-12-19).** Changes since the draft are listed in §12. Settled in the discussion (2026-11-22/23): ECharts; pizza plots, layered polygon (radar) charts for comparisons, scatter plots, bars; left menu; players only (all team pages in Phase 5); custom templates option (a) now; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
+Status: **approved 2026-11-23 ("All recommended : Go"); 4a to 4c-2 built and accepted, 4c-3 built 2026-12-19 (awaiting the user's real-data check); work continues in Claude Code in the repo (2026-12-19).** Changes since the draft are listed in §12. Settled in the discussion (2026-11-22/23): ECharts; pizza plots, layered polygon (radar) charts for comparisons, scatter plots, bars; left menu; players only (all team pages in Phase 5); custom templates option (a) now; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
 
 ## 1. Goal and exit criterion
 
@@ -36,8 +36,8 @@ Every route takes `scope` from the season picker (kept in the URL as `?s=l_4WFCI
 
 | Component | Input | Notes |
 |---|---|---|
-| `Pizza` (built, 4c-1) | one player's template rows + group | Polar bars: one wedge per metric, length = percentile (flipped if lower-is-better), colour by section, grey track to 100, labels outside ("Label ↓ / 88th"); "—" for nulls; section legend; group and sample size underneath |
-| `Polygon` (built, 4c-1) | same rows | Radar, same clockwise order as the pizza; stats with no percentile are left off and listed under the chart |
+| `Pizza` (built, 4c-1; clickable since 4c-2) | one player's template rows + group | Polar bars: one wedge per metric, length = percentile (flipped if lower-is-better), colour by section, grey track to 100 (hoverable and clickable, so short and empty wedges work), labels outside ("Label ↓ / 88th"); "—" for nulls; section legend; group and sample size underneath |
+| `Polygon` (built, 4c-1; clickable since 4c-2) | same rows | Radar, same clockwise order as the pizza; labels are clickable and show the stat's details on hover; stats with no percentile are left off and listed under the chart |
 | `LayeredRadar` | 1–3 players × the same metrics (pct, value, group, outside flag) | Percentile axes 0–100, semi-transparent polygons, legend toggles players; tooltip shows real values; when groups differ, a note + "rank everyone against" shortcut; outsiders marked |
 | `PercentileBars` | rows of (metric, pct, value) for 1–6 players | Horizontal bars per metric, grouped by player |
 | `GroupScatter` | group rows × two metrics, highlighted ids | Median lines (quadrants), labels for highlighted and extreme players, click → player |
@@ -66,9 +66,9 @@ pages (route params → hooks) ──► view models (pure functions: flip, gaps
 
 - A **template** in the UI = `{id, label, peer_role, sections: [{name, metrics}]}` — the same shape the API's `/templates` returns. Every view takes one; none holds its own metric list.
 - **Sources:** built-ins from `/templates`; **edited** = a built-in + swaps. (Option (b), 4g: saved templates in browser storage, a third source; nothing else changes.)
-- **Swapping (4c-2):** click a wedge / axis / row → a popover lists metrics that apply to the position (registry `applies_to`), grouped by category, with search; picking one replaces that slot and keeps its section. Soft warnings (not blocks): an outcome metric, a near-duplicate of one already in the template. Size stays the template's (8–14).
-- **In the URL:** `tpl=builtin:W&swap=0:xg,5:sca` (slot index → metric), so an edited view is shareable and reload-safe.
-- **Requests:** an unedited template uses `/players/{id}/template`; an edited one uses `/players/{id}/stats?metrics=…` with the sections from the template; `/groups` and `/compare` take `metrics=` directly. Backend addition: `GET /templates/check` (decision 4).
+- **Swapping (built, 4c-2):** click a wedge or label, or **Edit stats** → a chip per stat (the keyboard route, and the only one to stats the polygon leaves out) → a popover lists metrics that apply to the template's position (registry `applies_to`), grouped by category, with search; picking one replaces that slot and keeps its section. Stats already on the chart are listed but not pickable. "Restore" in the picker undoes one swap, "Reset all" every one; changing template clears them. Soft warnings (not blocks): outcome stats are tagged in the picker; `/templates/check` findings (outcome, near-duplicate) show under the chart. The size never changes.
+- **In the URL:** `tpl=builtin:W&swap=npxg:xg,shots:sca` (the template's original metric → the one shown), so an edited view is shareable and reload-safe, and a reordered template doesn't change what an old link shows. Swaps that can't work (unknown metric, wrong position, already shown) are ignored (`viewmodels/templateSwaps.ts`).
+- **Requests:** an unedited template uses `/players/{id}/template`; an edited one uses `/players/{id}/stats` (every stat: the Stats tab's request, so further swaps need no new one) with the sections from the template; `/groups` and `/compare` take `metrics=` directly. `GET /templates/check?role=&metrics=` gives the warnings (decision 4); it takes a plain metric list, so saved templates (4g) can use it as is.
 
 ## 7. Theming
 
@@ -120,8 +120,9 @@ Recorded as **D-021** in DECISIONS.md.
 |---|---|---|
 | 4a ✅ | Scaffold, proxy, generated API types + typed client, app shell, tokens + light/dark, season picker, 503 banner, search box | Verified 2026-11-28 |
 | 4b ✅ | Player page: header (photo), facts, 6/8 block, coverage, threshold, stat table by category (per 90 / totals, ordinal percentiles); generic home | Verified 2026-11-28/29 |
-| 4c-1 | Profile header + Radix tabs (Overview, Stats); panel architecture; ECharts wrapper + chart tokens; pizza (default) ↔ polygon toggle; template select; Output panel | Salah's Overview shows the W pizza = his W radar numbers; Polygon keeps the same stat order; Stats tab = the 4b table |
-| 4c-2 | Stat swapping: click a wedge/axis → Radix popover picker (grouped, searchable), swaps in the URL (`swap=0:xg`), `GET /templates/check` | Swapping a stat redraws, survives a reload, and a goals swap shows the outcome warning |
+| 4c-1 ✅ | Profile header + Radix tabs (Overview, Stats); panel architecture; ECharts wrapper + chart tokens; pizza (default) ↔ polygon toggle; template select; Output panel | Salah's Overview shows the W pizza = his W radar numbers; Polygon keeps the same stat order; Stats tab = the 4b table |
+| 4c-2 ✅ | Stat swapping: click a wedge/label or "Edit stats" → Radix popover picker (grouped, searchable), swaps in the URL (`swap=npxg:xg`), `GET /templates/check` | Swapping a stat redraws, survives a reload, and a goals swap shows the outcome warning |
+| 4c-3 (built) | Rank against another position on the whole profile: `against=` on `/stats` and `/template`, the template sets it, a header menu overrides it | Haaland with the Winger template: npxG 100th, shots 100th, box touches 89th, xA 17th of 65 Ws, as in the 3d `/compare` check |
 | 4d | Groups page: rankings table, `GroupScatter`, `DistributionStrip`; player **Charts** tab (percentile bars, distribution strips) and **Scatter** tab (the player highlighted in his group, pick x/y) | W group npxG × xA: 65 dots, Brooks/Mbeumo/Schade labelled top-right as in `report peers` |
 | 4e | Compare page: player picker, `LayeredRadar` (≤ 3) / small multiples, `PercentileBars`, table, "rank against" selector, template/swap reuse, threshold | Salah + Mbeumo + Haaland against W: Haaland marked outside, numbers as in the 3d curl |
 | 4f | **Form** tab (`FormLine`); home additions (only features that exist) | Salah's shots per match match `/matches` (gaps where null) |
@@ -137,5 +138,7 @@ Recorded as **D-021** in DECISIONS.md.
 - **Pizza is the default profile chart, toggleable to a polygon** (`shape=radar`). Both read clockwise from the top in the same order. The polygon leaves out stats with no percentile and lists them underneath.
 - **Panel architecture:** every profile chart/table is a panel (`PanelContext {player, scope, minMinutes}` → component, size full/wide/narrow); a tab is a list of panel ids. **Level 2** custom layouts (user-chosen panel lists) are in the MVP (4g); **level 3** (drag-and-drop grid, resizing) is post-MVP.
 - **4c split** into 4c-1 (profile, tabs, pizza/polygon) and 4c-2 (stat swapping + `/templates/check`).
+- **4c-2 (2026-12-19, D-022):** swaps keyed by metric, not slot; the "Edit stats" chips; details in §6.
+- **4c-3, ranked against another position (user, 2026-12-19, D-023):** choosing a position's template also ranks the player against that position's group; a "Ranked against" menu in the header overrides it (`against=ST` in the URL, only when it differs from what the template implies). It covers the whole profile: chart, Stats tab, Output tiles. He's never added to the group, and the header and chart caption say "outside his position". Keepers and outfield players don't mix: neither menu offers the other kind, and such a URL is ignored. Logic in `viewmodels/rankGroup.ts`; panels get `against` in `PanelContext`.
 - **Section colours** `--section-1..5` per mode, validated (adjacent and wrap-around pairs); section legend under the pizza; text never uses series colours.
 - **Bundle size:** ~0.9 MB minified (~295 kB gzipped) with ECharts' bar/radar/polar parts; lazy-loading chart tabs is a 4h task if it matters.

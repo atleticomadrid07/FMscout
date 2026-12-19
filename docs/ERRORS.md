@@ -73,3 +73,9 @@ Approaches that failed, what fixed them, and what to remember. Check before sugg
 - **Cause:** ECharts lays radar indicators out anticlockwise from the top; the pizza's polar bars run clockwise.
 - **Fix:** `radarOption` keeps the first metric at the top and reverses the rest; the tooltip lists them in template order. A test checks the order.
 - **Remember:** when two chart types show the same items, check that their orientation and start angle match; also, a radar must never draw a missing value as 0 (leave it off and list it).
+
+## 2026-12-19 · Picker and label bugs that only a real browser showed (frontend)
+- **Symptom:** on an already swapped stat, Enter in the picker restored the original; and the polygon's labels showed a pointless tooltip ("Goals 50th") covering their neighbour.
+- **Cause:** Radix focuses the first focusable element in a popover, and "Restore" came before the search box. ECharts' `triggerEvent` (clickable labels) also makes labels react to hover, which turns on its default label tooltip.
+- **Fix:** Restore comes after the input; `angleAxis.tooltip` and `radar.tooltip` have their own formatter, with the stat's details.
+- **Remember:** put the control that should get the focus first in a popover. Component tests mock ECharts, so check chart interactions in a real browser.

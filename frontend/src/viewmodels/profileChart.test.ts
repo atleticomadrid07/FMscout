@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pizzaOption, radarMissing, radarOption } from '../charts/profileOptions'
+import { clickedItem, pizzaOption, radarMissing, radarOption } from '../charts/profileOptions'
 import type { ChartTokens } from '../charts/tokens'
 import { axisLabel, profileItems, tooltipLines } from './profileChart'
 import type { StatLine } from './statLine'
@@ -74,5 +74,34 @@ describe('radarOption', () => {
     expect(option.radar.indicator).toHaveLength(3)
     expect(option.radar.indicator.every((i) => i.max === 100)).toBe(true)
     expect(radarMissing(items).map((i) => i.metric)).toEqual(['dribbles_completed'])
+  })
+})
+
+describe('clickedItem', () => {
+  const items = profileItems(SECTIONS)
+  const label = axisLabel(items[2]!)
+
+  it.each([
+    ['a wedge or its track', { componentType: 'series', seriesType: 'bar', dataIndex: 3 }, 'dribbles_completed'],
+    ['a pizza label', { componentType: 'angleAxis', value: label }, 'dispossessed'],
+    ['a polygon label', { componentType: 'radar', name: label }, 'dispossessed'],
+    ['the polygon itself', { componentType: 'series', seriesType: 'radar', dataIndex: 0 }, undefined],
+    ['anything else', { componentType: 'legend' }, undefined],
+  ])('%s', (_, click, metric) => {
+    expect(clickedItem(click, items)?.metric).toBe(metric)
+  }) // prettier-ignore
+})
+
+describe('label tooltips', () => {
+  it('show the stat’s details on both charts', () => {
+    const items = profileItems(SECTIONS)
+    type Tip = { tooltip: { formatter: (p: { name: string }) => string } }
+    const pizza = pizzaOption(items, TOKENS) as { angleAxis: Tip }
+    const polygon = radarOption(items, TOKENS, 'Test') as { radar: Tip }
+    for (const { tooltip } of [pizza.angleAxis, polygon.radar]) {
+      const html = tooltip.formatter({ name: axisLabel(items[1]!) })
+      expect(html).toContain('<strong>Shots</strong>')
+      expect(html).toContain('93rd percentile of 65 ranked')
+    }
   })
 })

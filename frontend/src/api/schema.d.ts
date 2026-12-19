@@ -193,7 +193,8 @@ export interface paths {
         /**
          * Get Player Template
          * @description Radar data: the player's season through a position template, in its sections. A
-         *     template for another position is still ranked in his own group (`same_group: false`).
+         *     template for another position (`same_group: false`) is still ranked in his own group,
+         *     unless `against=` names another.
          */
         get: operations["get_player_template_api_v1_players__player_id__template_get"];
         put?: never;
@@ -253,6 +254,28 @@ export interface paths {
          * @description One built-in template per peer role, in peer-role order.
          */
         get: operations["list_templates_api_v1_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/templates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Metrics
+         * @description What to warn about if these metrics were a custom template for the position: outcome
+         *     stats, near-duplicate pairs, an unusual size. Problems with the metrics themselves
+         *     (unknown, duplicate, wrong position) are findings with severity `error`, not HTTP errors.
+         */
+        get: operations["check_metrics_api_v1_templates_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -667,6 +690,8 @@ export interface components {
             group: components["schemas"]["GroupOut"] | null;
             /** Minutes */
             minutes: number;
+            /** Outside Group */
+            outside_group: boolean;
             player: components["schemas"]["PlayerRefOut"];
             provenance: components["schemas"]["ProvenanceOut"];
             /** Sections */
@@ -850,6 +875,8 @@ export interface components {
             minutes: number;
             /** Missing */
             missing: string[];
+            /** Outside Group */
+            outside_group: boolean;
             player: components["schemas"]["PlayerRefOut"];
             provenance: components["schemas"]["ProvenanceOut"];
             /** Stats */
@@ -863,6 +890,25 @@ export interface components {
             minutes: number;
             /** Name */
             name: string;
+        };
+        /** TemplateCheckOut */
+        TemplateCheckOut: {
+            /** Findings */
+            findings: components["schemas"]["TemplateFindingOut"][];
+        };
+        /** TemplateFindingOut */
+        TemplateFindingOut: {
+            /** Message */
+            message: string;
+            /** Metric */
+            metric: string | null;
+            /** Rule */
+            rule: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
         };
         /** TemplateOut */
         TemplateOut: {
@@ -1370,6 +1416,8 @@ export interface operations {
                 metrics?: string | null;
                 /** @description Rank in a peer group of players with at least this many minutes, computed on the fly (`stored: false`); default: the stored threshold */
                 min_minutes?: number | null;
+                /** @description Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group */
+                against?: string | null;
             };
             header?: never;
             path: {
@@ -1435,6 +1483,8 @@ export interface operations {
                 template?: string | null;
                 /** @description Rank in a peer group of players with at least this many minutes, computed on the fly (`stored: false`); default: the stored threshold */
                 min_minutes?: number | null;
+                /** @description Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group */
+                against?: string | null;
             };
             header?: never;
             path: {
@@ -1603,6 +1653,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TemplatesOut"];
+                };
+            };
+            /** @description Bad request (BAD_REQUEST) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not ready (SCHEMA_OUT_OF_DATE) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_metrics_api_v1_templates_check_get: {
+        parameters: {
+            query: {
+                /** @description The peer role the metrics are for, e.g. W */
+                role: string;
+                /** @description Comma-separated metric codes */
+                metrics: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateCheckOut"];
                 };
             };
             /** @description Bad request (BAD_REQUEST) */

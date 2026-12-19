@@ -9,13 +9,13 @@ const OUTFIELD = ['goals', 'xg', 'assists', 'xa'] as const
 const KEEPER = ['saves', 'goals_conceded', 'goals_prevented', 'xgot_faced'] as const
 
 /** Output (outcomes) next to the template chart, which only has process stats (D-015). */
-export function OutputPanel({ player, scope, minMinutes }: PanelContext) {
+export function OutputPanel({ player, scope, minMinutes, against }: PanelContext) {
   const keeper = player.peer_role === 'GK' || player.primary_role === 'GK'
   const codes = keeper ? KEEPER : OUTFIELD
   const stats = $api.useQuery('get', '/api/v1/players/{player_id}/stats', {
     params: {
       path: { player_id: player.id },
-      query: { scope, metrics: codes.join(','), min_minutes: minMinutes },
+      query: { scope, metrics: codes.join(','), min_minutes: minMinutes, against },
     },
   })
   if (stats.isPending) return <Loading />
@@ -54,7 +54,10 @@ export function OutputPanel({ player, scope, minMinutes }: PanelContext) {
           </div>
         )}
       </dl>
-      <p className={styles.caption}>Season totals; per 90 and percentile underneath.</p>
+      <p className={styles.caption}>
+        Season totals; per 90 and percentile
+        {stats.data.group ? ` vs ${stats.data.group.role}s` : ''} underneath.
+      </p>
     </>
   )
 }

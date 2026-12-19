@@ -44,6 +44,7 @@ Supporting code outside `api/`: `db/queries.py` (scope summaries, search entries
 | `/scopes`, `/scopes/{key}` | seasons available, coverage, default min minutes, peer groups, `computed_at` | 3a |
 | `/metrics`, `/metrics/{code}` | the registry: label, unit, kind, basis, model flag, direction, outcome, `volume_of`, applies_to, min attempts, description | 3a |
 | `/templates`, `/templates/{id}` | built-in templates (sections, metric codes) | 3a |
+| `/templates/check?role=&metrics=` | findings for a custom metric list: `severity`, `rule`, `message`, `metric` | 4c-2 |
 | `/players/search?q=&team=&role=&min_minutes=&limit=` | ranked name matches with score and `exact` | 3b |
 | `/players/{id}` | player card: profile, teams, starts by role, peer role, 6/8 block, rating, group, why not ranked, coverage | 3b |
 | `/players/{id}/stats?metrics=&min_minutes=` | stat table; `missing` for asked-for metrics he has no line for | 3b, 3d |
@@ -96,6 +97,8 @@ Every data endpoint takes `scope=` (e.g. `l_4WFCIZ.2025-2026`). Error codes: `SC
 - **Other thresholds:** `live_group` uses the stored eligibility rules and midpoint formula and reproduces every stored percentile at the stored threshold (tested). The stored threshold passed explicitly uses the stored numbers.
 - **Outsiders** (compare): ranked against the members only; rates need the minimum attempts; per-90s need 90 minutes of exposure, capped at the group's own threshold.
 - **Search index cache:** per scope, keyed on `computed_at`.
+- **Added in Phase 4 (slice 4c-3):** `against=ROLE` on `/players/{id}/stats` and `/template` ranks him against that role's members without adding him, with `/compare`'s rules and numbers (a test compares them). Both responses have `outside_group`. His own role with enough minutes gives the normal response. If nobody reaches the threshold, the group has size 0 and each reason says so (`/compare` returns a null group there).
+- **Added in Phase 4 (slice 4c-2):** `/templates/check` runs `check_template` on a metric list as a custom template. Unknown, duplicate and wrong-position metrics are findings with severity `error` in a 200, not HTTP errors (a checker should report every problem at once); an unknown role is 400 `UNKNOWN_ROLE`. No season coverage check. Finding messages use metric labels, in `report templates` too.
 - **Added in Phase 4 (slice 4b):** `/metrics` returns `category` (8 display groups) and `display_order` from the registry's `CATEGORIES`.
 
 ## 9. Slice 3c/3d choices (final)

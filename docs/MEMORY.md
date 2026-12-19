@@ -49,7 +49,17 @@
 - Docs refreshed at the move: D-007 update and D-021 written; PLAN's Phase 4 rows and CONTEXT's header updated (CONTEXT's body is still as of Phase 3).
 - Open at the move: the user's check of 4c-1 (if `slice_4c1.zip` was applied), then 4c-2.
 
-**Process notes:** run `ruff format`/`ruff check --fix` only on changed files (never touch `settings.py`'s missing newline). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Migration paste text goes as `.txt` (never a `.py` in `migrations/versions/`). Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. Fixture scope for end-to-end checks: `l_FIXT01.2025-2026` (players in `tests/conftest.py`). Dataviz palettes: validate every categorical palette (adjacent pairs, both modes) before shipping. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Scripted edits must match prettier-formatted text (assert each replacement).
+## Session 2026-12-19: slice 4c-2 (stat swapping), D-022
+
+- The user accepted 4c-1, then picked 1A, 2B, 3A and 4A for 4c-2. Built on branch `slice-4c2` (uncommitted at the time of writing).
+- **Backend:** `GET /templates/check?role=&metrics=`; template findings use metric labels. Snapshot and TypeScript types regenerated. 648 tests.
+- **Frontend:** `viewmodels/templateSwaps.ts` (pure swap logic), `components/MetricPicker.tsx` (Radix popover + ARIA combobox), clicks in `EChart` / `clickedItem`, swaps, chips and warnings in `ProfileChartPanel`. 63 tests. No new dependencies, no migration.
+- **Checked** in headless Chrome on the fixture season (clicks, keyboard only, reload, back, dark, 390 px). On real data the user confirmed that swaps survive a reload.
+- **User's request from that check:** comparing Haaland with wingers should rank him **against the wingers**, not only use the winger template. Built the same day as 4c-3 (D-023), in the same uncommitted branch: `against=` on `/stats` and `/template` (`ranked_season` in `api/ranking.py`), `viewmodels/rankGroup.ts`, `AgainstSelect` in the header. 654 backend and 80 frontend tests; checked in Chrome on the fixture season, not yet on real data.
+- **Noticed, not fixed:** at phone width (390 px) the pizza's side labels are cut off (since 4c-1).
+- **Next:** the user checks Haaland against wingers, then 4d (Groups page, Charts and Scatter tabs).
+
+**Process notes:** run mypy as `uv run mypy src tests` (bare `uv run mypy` has no target). Run `ruff format`/`ruff check --fix` only on changed files (never touch `settings.py`'s missing newline). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Migration paste text goes as `.txt` (never a `.py` in `migrations/versions/`). Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. Fixture scope for end-to-end checks: `l_FIXT01.2025-2026` (players in `tests/conftest.py`). Dataviz palettes: validate every categorical palette (adjacent pairs, both modes) before shipping. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Scripted edits must match prettier-formatted text (assert each replacement).
 
 ## How the user works (summary; full list in CONTEXT.md §7)
 

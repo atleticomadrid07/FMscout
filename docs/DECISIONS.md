@@ -255,3 +255,20 @@ Design: `PHASE4_UI.md` (§10 decisions, §11 slices, §12 changes since the draf
 - **Profile layout (user, 2026-11-29):** main info at the top, **tabs** below (Overview · Stats · Charts · Scatter · Form); **pizza by default, toggleable to a polygon**; **scatter is its own tab**; **level 2 custom layouts** (user-chosen panel lists) in the MVP (4g), **level 3** (drag-and-drop) after the MVP; 4c split into 4c-1 (profile, tabs, pizza/polygon) and 4c-2 (stat swapping).
 - **Why:** charts read only data and templates (so FM players reuse them later); the URL holds all view state (bookmarkable, back button works); a panel architecture makes custom layouts a list of panel ids.
 - **Rejected:** Plotly and Recharts (ECharts: radar, polar bars and scatter labelling built in); Tailwind and component libraries (their theming fights the chart tokens); TanStack Router; a stats-heavy home page; "N of M" percentile labels.
+
+## D-022 · 2026-12-19 · Slice 4c-2: stat swapping on the profile chart
+- **Swaps are keyed by metric** (user: 1A): `swap=npxg:xg` = the template's original stat → the one shown. A slot index (`swap=0:xg`, the earlier design) would silently point at another stat once the template file is reordered. A metric appears once per template, so the key is unique. Swaps that can't work are ignored.
+- **Two ways in** (user: 2B): a click on the chart, and an "Edit stats" row of chips. The chart is a single image to assistive technology and the polygon leaves out stats without a percentile, so a click alone wouldn't reach everything.
+- **Changing template clears the swaps** (user: 3A): they were picked for that position's chart.
+- **Warnings before and after** (user: 4A): outcome stats are tagged in the picker; `/templates/check` findings show under the chart. They never block.
+- **Claude's calls while building:** an edited chart loads all the player's stats once (the Stats tab's request) instead of `metrics=` per swap, so later swaps redraw without a request; `/templates/check` reports bad metrics as findings, not HTTP errors.
+- **Rejected:** slot indexes; chart clicks only; carrying over the swaps that still fit another template; warnings only after picking.
+- The user's follow-up from this slice, ranking against another position, is D-023.
+
+## D-023 · 2026-12-19 · Slice 4c-3: ranked against another position on the profile
+- **The template sets the group** (user: "I want to rank against a different position if a different template is selected, this can be changed if needed"). A "Ranked against" menu overrides it, and choosing another template lets the group follow again. This replaces the 4c-1 behaviour, where another position's template kept percentiles from his own group.
+- **The whole profile uses one group** (user): chart, Stats tab and Output tiles, so a stat never shows two percentiles on one page.
+- **Keepers and outfield players don't mix** (user): they share few stats, so most of a chart would be empty. The UI enforces it; the API doesn't.
+- **Unchanged:** he's ranked against the members only, never added (D-020 B), and labelled "outside his position".
+- **Consequence:** a player with no position group, or under the minutes for his own, gets percentiles against another position, by `/compare`'s rule for outsiders (at least 90 minutes on per-90 stats, minimum attempts on rates).
+- **Rejected:** a separate menu that ignores the template; a group that always follows the template (loses "winger stats against other strikers"); changing only the chart.
