@@ -280,6 +280,7 @@ The SDK also maps `SUBSCRIPTION_SUSPENDED` and `PLAN_UPGRADE_REQUIRED`, which ar
   - Heatmaps: 16 × 12 cells on 105 × 68 m; in `acting_ltr` every team attacks towards high x; low y = the team's right (see Heatmaps).
   - Lineup coordinates run 0–1 and are fixed per formation slot (see Positions).
 - **IDs changed in Sept 2026 for the 26 rebuilt leagues.** Matters only if we ever cache those leagues from before that date.
+- **Player photos:** profiles carry `image_url` on PitchAPI's CDN; the UI loads them directly (no key needed), with an initials fallback (slice 4b).
 
 ## Status of the spike's questions
 
@@ -302,6 +303,6 @@ The SDK also maps `SUBSCRIPTION_SUSPENDED` and `PLAN_UPGRADE_REQUIRED`, which ar
 - [x] `launch_pct` and `claim_rate` equal their counts' ratios × 100, rounded to 0.1 (2c)
 - [x] `/players` `expected_assists` is real xA (2c, check 5)
 - [x] Heatmap shape, frames and cost: per player, one request per match, `acting_ltr` (2d spike)
+- [x] **Terms of use:** caching, hosting and showing player photos are allowed, per the user (2026-11-29; D-007 update). Claude hasn't seen the terms
 - [ ] Heatmap coverage outside EPL 2025/26, and the error code for a missing heatmap
 - [ ] Whether advanced analytics ever appear later for a match that returned `ANALYTICS_UNAVAILABLE` (needs weeks of observation)
-- [ ] **Terms of use and data license.** The docs don't include them. Ask PitchAPI support before hosting (D-007)

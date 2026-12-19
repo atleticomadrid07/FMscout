@@ -1,0 +1,141 @@
+# PHASE4_UI.md: MVP UI design
+
+Status: **approved 2026-11-23 ("All recommended : Go"); 4a and 4b built and verified; 4c-1 delivered 2026-11-29; work continues in Claude Code in the repo (2026-12-19).** Changes since the draft are listed in §12. Settled in the discussion (2026-11-22/23): ECharts; pizza plots, layered polygon (radar) charts for comparisons, scatter plots, bars; left menu; players only (all team pages in Phase 5); custom templates option (a) now; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
+
+## 1. Goal and exit criterion
+
+A local web UI over the Phase 3 API: search players, a player profile (header + tabs: pizza/polygon, stat table, charts, scatter, form), group views (rankings, scatter, distributions) and comparisons (2–6 players, layered radar, bars), all with position templates and stat swapping. **Exit criterion (PLAN): MVP done** — every page works on EPL 2025/26, its numbers match the API (and so the CLI), and the UI rules below hold.
+
+**Not in Phase 4:** team pages and team search (Phase 5), FM (Phase 6–7), shot maps / heatmaps / pass networks (Phase 8), saved templates on a server, the preset colour themes, level 3 profile layouts (§12), hosting.
+
+## 2. Rules it inherits
+
+- **The UI only talks to our API** (`/api/v1`), never PitchAPI, and holds no secrets. (Exception: player photos load from PitchAPI's image CDN via `image_url`; no key involved.)
+- **Every chart and stat shows its provenance:** season, peer group (role, size, minimum minutes), `ranked_among`, source; a small-sample warning under 20; "model" badges on xG/xA/xT/VAEP; `stored: false` shown as "custom threshold".
+- **Null is not zero:** missing values are gaps (an empty wedge with "—", a stat left off the polygon and listed under it, a "—" in tables), never 0.
+- **Percentiles are stored raw; the UI flips lower-is-better metrics for display** and marks them (↓); `direction: none` metrics are drawn neutral (~, grey).
+- **Cross-group views are labelled:** `same_group: false` (a template for another position) and `outside_group: true` (compare) are visible on the chart, not only in a tooltip.
+- **The 6/8 depth display is toggleable** (D-018).
+- **Charts never fetch data or hold metric lists:** they receive data and a template (§6), so the same components serve FM players later.
+
+## 3. Pages and routes
+
+Layout: **top bar** (logo, player search, season picker, light/dark toggle) + **left menu** (Home, Players, Groups, Compare; an FM section later) + content. The URL holds the state (season, players, template, swaps, threshold, tab), so every view is bookmarkable and the back button works.
+
+| Route | Page | Built from |
+|---|---|---|
+| `/` | **Home:** generic snapshot of what the app offers (no stats); lists only features that exist | — |
+| `/players?q=&role=&team=&min=` | **Players:** search results with filters (role, team, minutes) | `/players/search` |
+| `/players/:id?tab=&tpl=&shape=&view=&min=` | **Player profile (§12):** header card (photo, facts, peer group, threshold) above **tabs**: Overview (pizza/polygon + output tiles), Stats (full table), Charts, Scatter, Form | `/players/{id}`, `/template` or `/stats?metrics=`, `/matches`, `/groups/{role}` |
+| `/groups/:role?x=&y=&metrics=&min=` | **Groups:** rankings table on chosen metrics; **scatter** (pick x and y, median lines, labels, click a dot → player); **distribution strip** per metric | `/groups/{role}` |
+| `/compare?players=&tpl=&swap=&against=&min=` | **Compare:** player picker (2–6); **layered radar** (≤ 3 players) or small multiples (4–6); **percentile bars** (grouped); table; "rank everyone against" selector; same template/swap controls as the player page | `/compare` |
+
+Every route takes `scope` from the season picker (kept in the URL as `?s=l_4WFCIZ.2025-2026`; default: the newest scope from `/scopes`). A 503 from the API shows a banner ("database out of date: run the migration") instead of broken pages.
+
+## 4. Chart components (ECharts unless noted)
+
+| Component | Input | Notes |
+|---|---|---|
+| `Pizza` (built, 4c-1) | one player's template rows + group | Polar bars: one wedge per metric, length = percentile (flipped if lower-is-better), colour by section, grey track to 100, labels outside ("Label ↓ / 88th"); "—" for nulls; section legend; group and sample size underneath |
+| `Polygon` (built, 4c-1) | same rows | Radar, same clockwise order as the pizza; stats with no percentile are left off and listed under the chart |
+| `LayeredRadar` | 1–3 players × the same metrics (pct, value, group, outside flag) | Percentile axes 0–100, semi-transparent polygons, legend toggles players; tooltip shows real values; when groups differ, a note + "rank everyone against" shortcut; outsiders marked |
+| `PercentileBars` | rows of (metric, pct, value) for 1–6 players | Horizontal bars per metric, grouped by player |
+| `GroupScatter` | group rows × two metrics, highlighted ids | Median lines (quadrants), labels for highlighted and extreme players, click → player |
+| `DistributionStrip` | group values on one metric, highlighted id | Every member as a dot; shows whether a percentile is clear of the pack |
+| `FormLine` | per-match values + rolling average | Gaps for null matches; opponent/score in the tooltip |
+| `RankingsTable` | group rows | Plain table with inline bars (not ECharts) |
+
+Shared: `charts/EChart.tsx` (init with the SVG renderer, ResizeObserver, `setOption(notMerge)`, dispose, `role="img"` + aria-label), `charts/tokens.ts` (reads the CSS tokens so charts follow the theme), `charts/echarts.ts` (registers only the parts used); `ModelBadge`, `DirectionMark`, `GroupBadge`, `PercentileBar`, provenance footer.
+
+## 5. Data flow
+
+```
+openapi.json (backend snapshot) ──openapi-typescript──► src/api/schema.d.ts (generated types)
+                                                              │
+openapi-fetch (typed client, base /api/v1) ── openapi-react-query (TanStack Query hooks)
+                                                              │
+pages (route params → hooks) ──► view models (pure functions: flip, gaps, template) ──► panels / chart components
+```
+
+- **Types generated from the committed snapshot** (`backend/tests/unit/api/openapi.json`) with `npm run gen:api`; a backend contract change → regenerate → TypeScript errors show every place the UI must change.
+- **Typed requests:** `openapi-fetch` + `openapi-react-query`.
+- **Dev server:** Vite on `localhost:5173` with a proxy for `/api` → `127.0.0.1:8000`. Two terminals: `uv run scouting serve` and `npm run dev`.
+- **View models are pure functions** (`viewmodels/statLine.ts`, `profileChart.ts`, `sixOrEight.ts`; chart options in `charts/profileOptions.ts`), tested with Vitest. Charts stay dumb.
+
+## 6. The template layer (custom templates, option (a))
+
+- A **template** in the UI = `{id, label, peer_role, sections: [{name, metrics}]}` — the same shape the API's `/templates` returns. Every view takes one; none holds its own metric list.
+- **Sources:** built-ins from `/templates`; **edited** = a built-in + swaps. (Option (b), 4g: saved templates in browser storage, a third source; nothing else changes.)
+- **Swapping (4c-2):** click a wedge / axis / row → a popover lists metrics that apply to the position (registry `applies_to`), grouped by category, with search; picking one replaces that slot and keeps its section. Soft warnings (not blocks): an outcome metric, a near-duplicate of one already in the template. Size stays the template's (8–14).
+- **In the URL:** `tpl=builtin:W&swap=0:xg,5:sca` (slot index → metric), so an edited view is shareable and reload-safe.
+- **Requests:** an unedited template uses `/players/{id}/template`; an edited one uses `/players/{id}/stats?metrics=…` with the sections from the template; `/groups` and `/compare` take `metrics=` directly. Backend addition: `GET /templates/check` (decision 4).
+
+## 7. Theming
+
+- **Design tokens as CSS custom properties** (background, surface, text, muted, border, accent, grid, baseline, percentile bar, `--series-1..3` for players, `--section-1..5` for pizza sections) on `:root`, with a **light** and a **dark** set, all validated with the dataviz palette script. The chart tokens are read from the CSS and charts re-render on a theme change.
+- **Light/dark in the MVP:** follows the system setting by default, toggle in the top bar, remembered in browser storage (`scout.theme`).
+- **~8 preset colour themes (first post-MVP slice):** each preset = another token set in both modes; the work is choosing palettes that stay readable and colour-blind-distinguishable.
+
+## 8. Project shape
+
+```
+frontend/
+  index.html  vite.config.ts  tsconfig*.json  package.json (+ lockfile)  .prettierrc.json
+  src/
+    main.tsx  App.tsx
+    api/        schema.d.ts (generated) · client.ts
+    state/      scope.ts (season in the URL)
+    theme/      tokens.css · base.css · theme.ts · ThemeContext.tsx
+    lib/        small helpers (ordinal, initials, plural, useStoredBoolean)
+    viewmodels/ pure functions feeding tables and charts (+ tests)
+    charts/     EChart wrapper · tokens · profileOptions (pizza, polygon) · later scatter/bars/strip/form
+    panels/     types · registry (PANELS, TABS) · ProfileChartPanel · OutputPanel · StatsPanel
+    components/ AppShell · TopBar · SideMenu · SearchBox · SeasonPicker · HealthBanner · Status · Badges · PercentileBar · PlayerAvatar
+    pages/      HomePage · PlayersPage · PlayerPage (+ player/: header, 6/8, coverage, threshold, stat table) · placeholders
+```
+
+Delivery: zips of changed files with `frontend/…` paths; `package.json` + lockfile shipped when dependencies change, the user runs `npm ci`; `node_modules` is never shipped.
+
+## 9. Testing
+
+- **Vitest** for the pure logic: direction flip, null → gap, ordinals, template swaps and URL round-trips, chart options (pizza series, polygon order and missing stats), rolling average, view models against fixture numbers (from the backend tests, not invented).
+- **Type check** (`tsc -b`) against the generated API types; oxlint + Prettier.
+- **Real-data checks per slice:** the user opens the page on EPL 2025/26; numbers must match the API/CLI.
+
+## 10. Decisions (all approved 2026-11-23: "All recommended : Go")
+
+1. Styling: CSS Modules + CSS-variable tokens.
+2. Accessible primitives: Radix (`radix-ui` package; Tabs and ToggleGroup from 4c-1, Popover in 4c-2).
+3. Router: React Router (library mode).
+4. Backend `GET /templates/check` for the swap picker's warnings (now in 4c-2).
+5. Saved templates (option b) as the last MVP feature slice (4g).
+6. Tokens + light/dark in the MVP; ~8 presets first post-MVP.
+7. Package manager: npm.
+
+Recorded as **D-021** in DECISIONS.md.
+
+## 11. Slices (one zip each, explained; "go" before each)
+
+| Slice | Builds | Done when |
+|---|---|---|
+| 4a ✅ | Scaffold, proxy, generated API types + typed client, app shell, tokens + light/dark, season picker, 503 banner, search box | Verified 2026-11-28 |
+| 4b ✅ | Player page: header (photo), facts, 6/8 block, coverage, threshold, stat table by category (per 90 / totals, ordinal percentiles); generic home | Verified 2026-11-28/29 |
+| 4c-1 | Profile header + Radix tabs (Overview, Stats); panel architecture; ECharts wrapper + chart tokens; pizza (default) ↔ polygon toggle; template select; Output panel | Salah's Overview shows the W pizza = his W radar numbers; Polygon keeps the same stat order; Stats tab = the 4b table |
+| 4c-2 | Stat swapping: click a wedge/axis → Radix popover picker (grouped, searchable), swaps in the URL (`swap=0:xg`), `GET /templates/check` | Swapping a stat redraws, survives a reload, and a goals swap shows the outcome warning |
+| 4d | Groups page: rankings table, `GroupScatter`, `DistributionStrip`; player **Charts** tab (percentile bars, distribution strips) and **Scatter** tab (the player highlighted in his group, pick x/y) | W group npxG × xA: 65 dots, Brooks/Mbeumo/Schade labelled top-right as in `report peers` |
+| 4e | Compare page: player picker, `LayeredRadar` (≤ 3) / small multiples, `PercentileBars`, table, "rank against" selector, template/swap reuse, threshold | Salah + Mbeumo + Haaland against W: Haaland marked outside, numbers as in the 3d curl |
+| 4f | **Form** tab (`FormLine`); home additions (only features that exist) | Salah's shots per match match `/matches` (gaps where null) |
+| 4g | Saved templates (option b) + **level 2 custom layouts** (pick and order the Overview panels; browser storage) | Save, reload, pick it again; rename/delete; export/import; a custom Overview survives a reload |
+| 4h | Close-out: README frontend section, docs, a final pass on the UI rules, bundle splitting if needed | MVP done |
+
+## 12. Changes since the draft (2026-11-28/29)
+
+- **Home is generic** (user, 2026-11-28): a snapshot of what the app offers, no stats, only features that exist. The "top 5 per position" idea is dropped for now.
+- **Player photos** from `image_url`, initials as the fallback. The user confirmed PitchAPI's terms allow images, caching and hosting (2026-11-29; D-007 update pending).
+- **Percentiles shown as ordinals** ("88th") with the group named in the column header ("Percentile vs 33 STs"); "(N ranked)" only when it differs from the group size. Replaces "95 of 33", which read as a rank.
+- **Profile = header + tabs** (user, 2026-11-29): main info on top; tabs Overview · Stats · Charts · Scatter · Form. **Scatter is its own tab** (many metric pairs to explore).
+- **Pizza is the default profile chart, toggleable to a polygon** (`shape=radar`). Both read clockwise from the top in the same order. The polygon leaves out stats with no percentile and lists them underneath.
+- **Panel architecture:** every profile chart/table is a panel (`PanelContext {player, scope, minMinutes}` → component, size full/wide/narrow); a tab is a list of panel ids. **Level 2** custom layouts (user-chosen panel lists) are in the MVP (4g); **level 3** (drag-and-drop grid, resizing) is post-MVP.
+- **4c split** into 4c-1 (profile, tabs, pizza/polygon) and 4c-2 (stat swapping + `/templates/check`).
+- **Section colours** `--section-1..5` per mode, validated (adjacent and wrap-around pairs); section legend under the pizza; text never uses series colours.
+- **Bundle size:** ~0.9 MB minified (~295 kB gzipped) with ECharts' bar/radar/polar parts; lazy-loading chart tabs is a 4h task if it matters.

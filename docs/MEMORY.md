@@ -1,6 +1,6 @@
 # MEMORY.md: session log
 
-**For a full briefing in a new chat, read CONTEXT.md first, then the newest session below** (it may be ahead of CONTEXT/PLAN, which are updated at decision points). Decisions and their reasons are in DECISIONS.md; the data model is in SCHEMA.md; phase status is in PLAN.md; the API as built is in PHASE3_API.md; the UI design is in PHASE4_UI.md; PitchAPI facts are in PITCHAPI_NOTES.md; past mistakes are in ERRORS.md.
+**For a full briefing in a new session, read CONTEXT.md first, then the newest session below** (it may be ahead of CONTEXT/PLAN, which are updated at decision points). Decisions and their reasons are in DECISIONS.md; the data model is in SCHEMA.md; phase status is in PLAN.md; the API as built is in PHASE3_API.md; the UI design is in PHASE4_UI.md; PitchAPI facts are in PITCHAPI_NOTES.md; past mistakes are in ERRORS.md.
 
 ## Session 2026-11-18 → 2026-11-20 (Phases 0, 1 and most of 2)
 
@@ -23,7 +23,7 @@
 ## Session 2026-11-22/23: Phase 4 discussion and design; slice 4a
 
 - **Discussion answers:** ECharts; pizza plots + **layered polygon (radar) charts for comparisons**, scatter, bars; **left menu** (top bar: search, season, theme); **players only** (all team pages and team search in Phase 5); custom templates **option (a) now** (swaps in the URL), (b) saved templates later; UI rules "start with defaults and tweak"; **light/dark + ~8 preset colour themes** wanted, presets not MVP unless easy.
-- **Design: `claude/PHASE4_UI.md`. User (2026-11-23 17:21): "All recommended : Go"** → (1) CSS Modules + CSS-variable tokens; (2) Radix primitives; (3) React Router; (4) backend `GET /templates/check`; (5) saved templates (b) in 4g; (6) tokens + light/dark in the MVP, ~8 presets first post-MVP; (7) npm. To be recorded as **D-021**.
+- **Design: `PHASE4_UI.md`. User (2026-11-23 17:21): "All recommended : Go"** → (1) CSS Modules + CSS-variable tokens; (2) Radix primitives; (3) React Router; (4) backend `GET /templates/check`; (5) saved templates (b) in 4g; (6) tokens + light/dark in the MVP, ~8 presets first post-MVP; (7) npm. To be recorded as **D-021**.
 - **4a (`slice_4a.zip`)** — VERIFIED by the user 2026-11-28. Deviations: TypeScript pinned ~5.9.3 (openapi-typescript peers ^5), oxlint instead of ESLint; vite 8.3.8, react 19.3, react-router 8.5 (library mode), TanStack Query 5.108, openapi-fetch/openapi-react-query, vitest 5.1; package.json + lockfile shipped (`npm ci`).
 
 ## Session 2026-11-28: slice 4b (player page) + generic home page + player photos
@@ -40,14 +40,21 @@
 - **User (2026-11-29): "we can cache the data and host"** → PitchAPI's terms (as the user reports them; not checked by Claude) allow images, caching and hosting. **D-007 to be updated** (it gated hosting on this). Hosting is now possible, not scheduled.
 - **Profile redesign (user's answers):** main info at the top, **tabs** below (Overview · Stats · Charts · Scatter · Form); **pizza default, toggleable to polygon**; **scatter is its own tab**; **level 2 custom layouts in the MVP (4g), level 3 (drag-and-drop) after the MVP**; 4c split into **4c-1** and **4c-2** ("Ok"). Recorded in PHASE4_UI.md §11–12.
 - **4c-1 (`slice_4c1.zip`, `frontend/src` + package.json + lockfile; new deps `echarts` ^6.1, `radix-ui` ^1.8.1)** — delivered, awaiting the user's check. Profile header card + Radix Tabs (`tab=`); panel architecture (`panels/`: types, registry PANELS/TABS, ProfileChartPanel, OutputPanel, StatsPanel); ECharts wrapper (SVG), chart tokens from CSS, `--section-1..5` (validated both modes); pizza (polar bars, grey track, section legend, half-wedge start offset) ↔ polygon (`shape=radar`, same clockwise order, missing stats listed not drawn as 0); template select (`tpl=`); Output tiles (goals/xG/assists/xA + Goals − xG; keepers: saves, conceded, goals prevented, xGOT faced); `lib/plural.ts` ("1 match"). 23 Vitest tests (11 files); backend unchanged (636 expected).
-- **Next: 4c-2** (stat swapping: wedge click → Radix popover, `swap=` in the URL, `GET /templates/check` backend + tests + snapshot). Docs batch still owed: D-007 update, D-021, PLAN/CONTEXT refresh.
+- **Next: 4c-2** (stat swapping: wedge click → Radix popover, `swap=` in the URL, `GET /templates/check` backend + tests + snapshot).
 
-**Process notes:** run `ruff format`/`ruff check --fix` only on changed files (never ship `settings.py`). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Send migration paste text as `.txt`. Workspace: `UV_SYSTEM_CERTS=1`. Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`; fixture DB for end-to-end in `/tmp/e2e`, API with `DATABASE_URL=sqlite:////tmp/e2e/scouting.db RAW_DB_PATH=/tmp/e2e/raw.db uv run scouting serve`, `npx vite --host 127.0.0.1`; headless Chrome + Python Playwright (`/tmp/shots/*.py`; run them from `/tmp/shots`, they save to the cwd). Dataviz validator: `node <skill>/scripts/validate_palette.js "<hex,…>" --mode light|dark --surface <hex> --pairs all`. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Python edit scripts must match prettier-formatted text (assert each replacement).
+## 2026-12-19: moved from claude.ai to Claude Code
+
+- Work continues in Claude Code inside `~/dev/FMscout` (branch `Phase-4` at the move). The repo's `docs/` now holds the current doc set (copied from the claude.ai Project's `claude/` folder) and is canonical from here on; the old `docs/CLAUDE.md` became the root `CLAUDE.md` (with §15: how to work in the repo).
+- **Workflow change:** no more zips. Claude edits files in place on a branch per slice; the user reviews `git diff`; nothing is committed or pushed unless the user asks. The user still runs migrations and approves dependency changes.
+- Docs refreshed at the move: D-007 update and D-021 written; PLAN's Phase 4 rows and CONTEXT's header updated (CONTEXT's body is still as of Phase 3).
+- Open at the move: the user's check of 4c-1 (if `slice_4c1.zip` was applied), then 4c-2.
+
+**Process notes:** run `ruff format`/`ruff check --fix` only on changed files (never touch `settings.py`'s missing newline). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Migration paste text goes as `.txt` (never a `.py` in `migrations/versions/`). Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. Fixture scope for end-to-end checks: `l_FIXT01.2025-2026` (players in `tests/conftest.py`). Dataviz palettes: validate every categorical palette (adjacent pairs, both modes) before shipping. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Scripted edits must match prettier-formatted text (assert each replacement).
 
 ## How the user works (summary; full list in CONTEXT.md §7)
 
 - Plan before code; options with a recommendation; wait for "go". "Walk me through / talk me through / describe / let's discuss first" = discussion only.
-- One zip per approved step, each explained; the user generates and runs migrations.
+- One approved slice at a time, each explained; the user generates and runs migrations.
 - Terminal steps: one block per step, no `#` comments, no `<placeholders>` (zsh); give expected results.
 - Defers things explicitly ("later") — put them in the backlog and don't push them.
 - Answers to a decision list count as the go-ahead for that slice; asks for expansion when an option is unclear.

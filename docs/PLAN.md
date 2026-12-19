@@ -1,6 +1,6 @@
 # PLAN.md: Dual Soccer + FM Scouting Tool
 
-Last updated: 2026-11-22 (Phase 3 done; Phase 4 next, starting with a discussion). Decisions and the reasoning behind them are in [DECISIONS.md](../DECISIONS.md). The approved data model is in [SCHEMA.md](SCHEMA.md). The API design is in [PHASE3_API.md](PHASE3_API.md).
+Last updated: 2026-12-19 (Phase 4 in progress: 4a, 4b done, 4c-1 delivered; work moved to Claude Code in the repo). Decisions and the reasoning behind them are in [DECISIONS.md](DECISIONS.md). The approved data model is in [SCHEMA.md](SCHEMA.md). The API design is in [PHASE3_API.md](PHASE3_API.md); the UI design and its slices are in [PHASE4_UI.md](PHASE4_UI.md).
 
 ## Scope
 
@@ -9,7 +9,7 @@ Last updated: 2026-11-22 (Phase 3 done; Phase 4 next, starting with a discussion
 - **After the MVP, more leagues:** Eredivisie, Liga Portugal, MLS, Saudi Pro League, and others later. Check coverage per league first, because some leagues have no ratings or momentum.
 - **Data:** post-match only. No live data and no `/live` route.
 - **FM:** FM24 `.rtf` exports are the supported route. The `.fm` save file is a stretch goal and starts with research only.
-- **Hosting:** undecided; local-only for now. A public site needs PitchAPI's terms of use checked first (D-007).
+- **Hosting:** possible (the user confirmed PitchAPI's terms allow caching, hosting and photos, D-007 update 2026-11-29) but not scheduled; local-only for now.
 
 ## Stack (decided)
 
@@ -24,10 +24,10 @@ Last updated: 2026-11-22 (Phase 3 done; Phase 4 next, starting with a discussion
 | Search | rapidfuzz + unidecode, an in-memory index per season (D-020; no FTS5) |
 | Sync jobs | Typer CLI `scouting` (`uv run scouting --help`), runs separately from the web app |
 | PitchAPI client | Our own httpx client returning raw JSON (D-009), wrapped by our own cache layer (D-004) |
-| Frontend | Vite + React + strict TypeScript, TanStack Query; types generated from the OpenAPI snapshot (details settled in the Phase 4 discussion) |
-| Charts | Decided at Phase 4. Candidates: ECharts, Plotly, Recharts. Pitch visuals will probably be custom SVG/D3 |
-| Tests | pytest + hypothesis; Vitest |
-| Lint and types | ruff, mypy --strict; ESLint, Prettier, tsc strict |
+| Frontend | Vite 8 + React 19 + strict TypeScript ~5.9, react-router (library mode), TanStack Query + openapi-fetch/openapi-react-query, types generated from the OpenAPI snapshot, Radix (`radix-ui`), CSS Modules + CSS-variable tokens, npm (D-021) |
+| Charts | ECharts 6 (SVG renderer, only the parts used registered) (D-021). Pitch visuals will probably be custom SVG/D3 (Phase 8) |
+| Tests | pytest + hypothesis; Vitest + Testing Library |
+| Lint and types | ruff, mypy --strict; oxlint, Prettier, tsc strict |
 
 ## Guidelines
 
@@ -43,16 +43,16 @@ Last updated: 2026-11-22 (Phase 3 done; Phase 4 next, starting with a discussion
 
 | # | Phase | Exit criteria | Est. h | Status |
 |---|---|---|---|---|
-| 0 | Spike + foundations: real requests, fixtures, coverage matrix, terms-of-use check, repo/tooling, schema draft | Endpoints and fields confirmed; canonical model approved | 6–10 | **Done 2026-11-19.** Carried over: the terms-of-use email to PitchAPI (blocks hosting only, D-007) |
+| 0 | Spike + foundations: real requests, fixtures, coverage matrix, terms-of-use check, repo/tooling, schema draft | Endpoints and fields confirmed; canonical model approved | 6–10 | **Done 2026-11-19.** The terms question was settled by the user on 2026-11-29 (D-007) |
 | 1 | Ingestion slice: EPL, one complete season → raw cache → canonical tables, upserts, resumable | Running twice gives an identical DB; resume works after a kill | 15–25 | **Done 2026-11-20.** EPL 2025/26 fully loaded; exit checks below all passed |
 | 2 | Aggregation + metrics engine: registry, per-90, null handling, position assignment, peer groups, percentiles, 6/8 split, position templates | Hand-checked per-90 values match; table-driven tests pass | 15–25 (+ 2d, 2e) | **Done 2026-11-21.** Two offline rebuilds give identical checksums; 26,693 percentiles across 8 groups; 554 tests |
 | 3 | Backend API: search, player, player-season, compare, peers, templates; provenance in every response | API contract tests pass | 6–10 | **Done 2026-11-22** (D-020): 13 endpoints, every slice verified on EPL 2025/26; 633 tests expected on the user's machine |
-| 4 | MVP UI: search, player page, radar, bars, comparison with position presets, scatter | **MVP done** | 25–40 | **Next:** discussion first (user, 2026-11-22), then a design and slices |
+| 4 | MVP UI: search, player profile (tabs, pizza/polygon), stat table, groups (rankings, scatter), comparison with position presets and stat swapping | **MVP done** | 25–40 | **In progress** (D-021, PHASE4_UI.md §11): 4a, 4b done; 4c-1 delivered; next 4c-2 |
 | 5 | Breadth: EPL backfill to 2021, rest of the top 5, incremental sync, coverage badges, team pages | | 10–20 | |
 | 6 | FM24 `.rtf` import: header detection, mapping file, snapshots, FM-vs-FM comparison | | 20–30 | |
 | 7 | FM ↔ real-world comparability layer | | 15–25 | |
 | 8 | Rich visuals: shot maps, heatmaps, pass networks, form and trends | | 25–40 | |
-| 9 | Polish / design system | | 20+ | |
+| 9 | Polish / design system (incl. the ~8 preset colour themes, level 3 profile layouts) | | 20+ | |
 | — | Stretch: research the `.fm` save format | | 4–8 | |
 
 Weekly hours vary and there's no target date. Track progress by phase, not by calendar date. Totals: MVP is about 67–110 h; through Phase 7 is about 112–185 h.
@@ -87,7 +87,11 @@ Weekly hours vary and there's no target date. Track progress by phase, not by ca
 | 3b | Search (in-memory rapidfuzz), `/players/{id}` (card with 6/8 block and coverage), `/players/{id}/stats` (`rate_scale`, `missing`), `/players/{id}/matches` (null = no data); player and scope errors | **Done** 2026-11-22: "salah", "odegard", "E. Haaland", "rodri", "g. rodriguez" resolve first; Salah's card, stats and match list check out |
 | 3c | `/players/{id}/template` (radar data), `/groups/{role}` (rankings, bars, scatter data); `api/mapping.py` | **Done** 2026-11-22: Salah's W radar = the CLI on all 12 metrics; W group top 10 = `report peers` |
 | 3d | `/compare` (own group or `against=ROLE`, `outside_group`), on-the-fly `min_minutes` (≥ 90) on `/stats`, `/template`, `/groups`, `/compare`; `live_group` in the metrics layer, reproducing every stored percentile | **Done** 2026-11-22: Haaland against wingers flagged outside (npxG 100 of 65); W group 72 at 600 min |
-| 3e | Close-out: OpenAPI without the unused 422s, README "Using the API" section (points to `/docs`), docs (D-020) | **Done** 2026-11-22 (user to confirm the final test run: 633) |
+| 3e | Close-out: OpenAPI without the unused 422s, README "Using the API" section (points to `/docs`), docs (D-020) | **Done** 2026-11-22 |
+
+### Phase 4 slices
+
+See PHASE4_UI.md §11 (4a ✅, 4b ✅, 4c-1 delivered, 4c-2, 4d, 4e, 4f, 4g, 4h).
 
 ## Crawl order
 
@@ -126,24 +130,24 @@ Verified details are in [PITCHAPI_NOTES.md](PITCHAPI_NOTES.md).
 - **6/8 reference point, cut and partner gap (D-018):** centre-back line, 14 m, G = 2 m.
 - **Templates and near-duplicate pairs (D-019):** dribbles (/players), chances created (/players); xGOT includes penalties; defensive actions ≈ tackles + interceptions + clearances + blocks + recoveries (68% exact).
 - **Phase 3 design and details (D-020):** in-memory search; source IDs in URLs; sync handlers; on-the-fly `min_minutes` (≥ 90); custom templates not in Phase 3; endpoint tests + OpenAPI snapshot; compare as GET; compare's default metrics = the first player's template; outsiders ranked against members only.
+- **Phase 4 (D-021):** ECharts; layout and navigation; generated types + TanStack Query; the depth display toggle (4b); custom templates option (a) in the MVP, saved templates (b) in 4g; profile tabs; pizza/polygon.
+- **Terms of use for caching, hosting and photos:** allowed, per the user (2026-11-29, D-007).
 
 **Still open:**
-- **Phase 4 (to discuss first, user 2026-11-22):** chart library; page layout and navigation; how the frontend talks to the API (generated types, TanStack Query); where the depth display toggle lives (D-018); whether custom templates ("duplicate and edit") are in the MVP (D-020 decision 5); how coverage gaps and small samples look in the UI.
 - **The 6/8 rule outside EPL 2025/26:** calibrated on one league-season. Re-run `report depth` per league/season in Phase 5 before trusting the split there.
 - **6/8 for FM players (Phase 6):** FM scopes have no heatmaps; the split will need FM's own position/role.
 - **Heatmap coverage outside EPL 2025/26** (other leagues, older seasons): seen when those are crawled; a missing heatmap falls back to formations.
 - **Late analytics.** Can advanced analytics appear later for a match that first returned `ANALYTICS_UNAVAILABLE`? None in EPL 2025/26; watch other leagues.
-- **Terms of use for caching and redistribution.** Not in the docs. Ask PitchAPI support. Must be answered before hosting.
 - **Penalty goals:** PitchAPI gives none, so non-penalty goals can't be computed; the page compares goals with xG instead (D-015).
 - **Per-league data meanings:** once more leagues are in (Phase 5), re-run `scripts/check_2c.py` and `scripts/check_2e.py` per league; a NULL convention or rate definition may differ by league. Re-run `report templates` too.
 
-**Known cosmetic issues:** the progress line's time estimate is too low early on when part of the work comes from cache; Starlette warns that `httpx` in its TestClient is deprecated (harmless).
+**Known cosmetic issues:** the progress line's time estimate is too low early on when part of the work comes from cache; Starlette warns that `httpx` in its TestClient is deprecated (harmless); the frontend bundle is ~0.9 MB minified (lazy-load chart tabs in 4h if it matters).
 
 ## Backlog (post-MVP ideas)
 
 - **Search scoring tuning** (user: "later"): fuzzy matches of short names show up below the right player (José Sá 90 for "salah"; E. Rowe / E. Eze 85.5 for "E. Haaland"). Options: stricter scoring for much shorter candidates, or a higher cut-off for the fuzzy tier (D-020).
 - **Pooled peer groups** (Phase 5): one peer group per role across the top 5 leagues, or across several seasons of one league, for larger samples (D-014). Needed for AM (17 in EPL 2025/26) and helps the DM/CM split.
-- **Phase 4 UI:** the depth/6-or-8 display next to a player's label must be removable/toggleable (D-018).
-- **Custom templates** (if not in the MVP): storage in `user.db`, API, edit form; the foundations exist (D-019).
+- **~8 preset colour themes** (first post-MVP slice) and **level 3 profile layouts** (drag-and-drop) (D-021).
 - **Cross-position templates** and **weighted/composite scores** (design notes in D-019). `/compare?against=` already ranks anyone against any group (D-020).
 - **Possession-adjusted volume stats** (D-019).
+- **Photos in search results and compare** (search hits don't carry `image_url` yet).
