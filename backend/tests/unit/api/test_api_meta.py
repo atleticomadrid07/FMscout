@@ -160,6 +160,59 @@ def test_templates(client: TestClient) -> None:
     assert error(client.get("/api/v1/templates/builtin:LW")) == (404, "UNKNOWN_TEMPLATE")
 
 
+W_REST = (
+    "shots,touches_opp_box,xa,chances_created,passes_into_box,crosses_completed_count,"
+    "crosses_completed,dribbles_completed_count,progressive_carries,carries_into_box"
+)  # the winger template without npxg and dribbles_completed: 10 metrics
+
+
+@pytest.mark.parametrize(
+    ("role", "metrics", "expected"),
+    [
+        ("W", f"npxg,{W_REST}", []),
+        ("W", f" npxg , {W_REST},", []),  # spaces and a trailing comma
+        ("W", f"goals,{W_REST}", [("warning", "outcome", "goals")]),
+        ("W", f"xag,{W_REST}", [("warning", "near_duplicate", "xag")]),
+        ("W", "npxg,shots", [("warning", "size", None)]),
+        ("W", f"shots,{W_REST}", [("error", "duplicate", "shots")]),
+        ("W", f"saves,{W_REST}", [("error", "wrong_position", "saves")]),
+        ("W", f"nope,{W_REST}", [("error", "unknown_metric", "nope")]),
+        ("W", "", [("error", "empty", None), ("warning", "size", None)]),
+    ],
+)
+def test_template_check(
+    client: TestClient, role: str, metrics: str, expected: list[tuple[str, str, str | None]]
+) -> None:
+    response = client.get("/api/v1/templates/check", params={"role": role, "metrics": metrics})
+    assert response.status_code == 200
+    findings = response.json()["findings"]
+    assert [(f["severity"], f["rule"], f["metric"]) for f in findings] == expected
+
+
+def test_template_check_accepts_every_builtin(client: TestClient) -> None:
+    for t in client.get("/api/v1/templates").json()["templates"]:
+        codes = ",".join(code for s in t["sections"] for code in s["metrics"])
+        params = {"role": t["peer_role"], "metrics": codes}
+        assert client.get("/api/v1/templates/check", params=params).json() == {"findings": []}
+
+
+def test_template_check_messages_use_labels(client: TestClient) -> None:
+    params = {"role": "W", "metrics": f"goals,xag,{W_REST}"}
+    findings = client.get("/api/v1/templates/check", params=params).json()["findings"]
+    assert [f["message"] for f in findings] == [
+        "Goals is an outcome (needs a goal or a penalty), not a process metric",
+        "xA and xAG measure nearly the same thing: keep one",
+    ]
+
+
+def test_template_check_bad_requests(client: TestClient) -> None:
+    path = "/api/v1/templates/check"
+    assert error(client.get(path, params={"role": "LW", "metrics": "npxg"})) == (
+        400, "UNKNOWN_ROLE",
+    )  # fmt: skip
+    assert error(client.get(path, params={"role": "W"})) == (400, "BAD_REQUEST")
+
+
 # --- errors, CORS, the contract -------------------------------------------------------------------
 
 

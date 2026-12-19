@@ -1225,6 +1225,10 @@
             "title": "Minutes",
             "type": "integer"
           },
+          "outside_group": {
+            "title": "Outside Group",
+            "type": "boolean"
+          },
           "player": {
             "$ref": "#/components/schemas/PlayerRefOut"
           },
@@ -1247,6 +1251,7 @@
           "provenance",
           "minutes",
           "group",
+          "outside_group",
           "template",
           "sections"
         ],
@@ -1804,6 +1809,10 @@
             "title": "Missing",
             "type": "array"
           },
+          "outside_group": {
+            "title": "Outside Group",
+            "type": "boolean"
+          },
           "player": {
             "$ref": "#/components/schemas/PlayerRefOut"
           },
@@ -1823,6 +1832,7 @@
           "provenance",
           "minutes",
           "group",
+          "outside_group",
           "stats",
           "missing"
         ],
@@ -1850,6 +1860,61 @@
           "matches"
         ],
         "title": "TeamMinutesOut",
+        "type": "object"
+      },
+      "TemplateCheckOut": {
+        "properties": {
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/TemplateFindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "findings"
+        ],
+        "title": "TemplateCheckOut",
+        "type": "object"
+      },
+      "TemplateFindingOut": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "rule",
+          "message",
+          "metric"
+        ],
+        "title": "TemplateFindingOut",
         "type": "object"
       },
       "TemplateOut": {
@@ -2809,6 +2874,24 @@
               "description": "Rank in a peer group of players with at least this many minutes, computed on the fly (`stored: false`); default: the stored threshold",
               "title": "Min Minutes"
             }
+          },
+          {
+            "description": "Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group",
+            "in": "query",
+            "name": "against",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group",
+              "title": "Against"
+            }
           }
         ],
         "responses": {
@@ -2871,7 +2954,7 @@
     },
     "/api/v1/players/{player_id}/template": {
       "get": {
-        "description": "Radar data: the player's season through a position template, in its sections. A\ntemplate for another position is still ranked in his own group (`same_group: false`).",
+        "description": "Radar data: the player's season through a position template, in its sections. A\ntemplate for another position (`same_group: false`) is still ranked in his own group,\nunless `against=` names another.",
         "operationId": "get_player_template_api_v1_players__player_id__template_get",
         "parameters": [
           {
@@ -2929,6 +3012,24 @@
               ],
               "description": "Rank in a peer group of players with at least this many minutes, computed on the fly (`stored: false`); default: the stored threshold",
               "title": "Min Minutes"
+            }
+          },
+          {
+            "description": "Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group",
+            "in": "query",
+            "name": "against",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Rank him against this role's group without adding him to it (`outside_group: true`); default: his own group",
+              "title": "Against"
             }
           }
         ],
@@ -3151,6 +3252,82 @@
           }
         },
         "summary": "List Templates",
+        "tags": [
+          "templates"
+        ]
+      }
+    },
+    "/api/v1/templates/check": {
+      "get": {
+        "description": "What to warn about if these metrics were a custom template for the position: outcome\nstats, near-duplicate pairs, an unusual size. Problems with the metrics themselves\n(unknown, duplicate, wrong position) are findings with severity `error`, not HTTP errors.",
+        "operationId": "check_metrics_api_v1_templates_check_get",
+        "parameters": [
+          {
+            "description": "The peer role the metrics are for, e.g. W",
+            "in": "query",
+            "name": "role",
+            "required": true,
+            "schema": {
+              "description": "The peer role the metrics are for, e.g. W",
+              "title": "Role",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated metric codes",
+            "in": "query",
+            "name": "metrics",
+            "required": true,
+            "schema": {
+              "description": "Comma-separated metric codes",
+              "title": "Metrics",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request (BAD_REQUEST)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Database not ready (SCHEMA_OUT_OF_DATE)"
+          }
+        },
+        "summary": "Check Metrics",
         "tags": [
           "templates"
         ]

@@ -107,6 +107,17 @@ class TemplatesOut(_Out):
     templates: list[TemplateOut]
 
 
+class TemplateFindingOut(_Out):
+    severity: Literal["error", "warning"]  # error: can't work; warning: the user decides
+    rule: str  # outcome, near_duplicate, size, duplicate, wrong_position, unknown_metric, empty
+    message: str
+    metric: str | None  # the metric it's about, if any
+
+
+class TemplateCheckOut(_Out):
+    findings: list[TemplateFindingOut]  # empty: nothing to say
+
+
 # --- players (slice 3b) ------------------------------------------------------------------------
 
 
@@ -236,6 +247,7 @@ class StatsOut(_Out):
     provenance: ProvenanceOut
     minutes: int
     group: GroupOut | None
+    outside_group: bool  # True: ranked against `group`'s members (`against=`), not one of them
     stats: list[StatLineOut]
     missing: list[str]  # asked-for metrics he has no line for (e.g. goals for a keeper)
 
@@ -272,8 +284,8 @@ class TemplateRefOut(_Out):
     id: str
     label: str
     peer_role: str
-    # False: a template for another position; his percentiles are still against his own
-    # group (`group`), so label them that way. Ranking against another group: /compare.
+    # False: a template for another position. It doesn't change who he's ranked against: that's
+    # `group`, his own unless `against=` was given.
     same_group: bool
 
 
@@ -289,6 +301,7 @@ class PlayerTemplateOut(_Out):
     provenance: ProvenanceOut
     minutes: int
     group: GroupOut | None  # None: not ranked; every row then has a reason
+    outside_group: bool  # True: ranked against `group`'s members (`against=`), not one of them
     template: TemplateRefOut
     sections: list[TemplateSectionViewOut]
 
