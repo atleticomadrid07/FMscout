@@ -168,8 +168,14 @@ def _counts(label: str, counts: UpsertCounts, width: int = 8) -> str:
 
 
 def _requests(stats: FetchStats, offline: bool) -> str:
+    """Offline, a cached response past its refresh date is still served: it counts as from
+    cache (so the total doesn't depend on today's date), with a note of how many were stale."""
     mode = " (offline)" if offline else ""
-    return f"  requests: {stats.network_fetches} to PitchAPI, {stats.cache_hits} from cache{mode}"
+    cached = stats.cache_hits + stats.stale_served_offline
+    line = f"  requests: {stats.network_fetches} to PitchAPI, {cached} from cache{mode}"
+    if stats.stale_served_offline:
+        line += f" · {stats.stale_served_offline} past their refresh date"
+    return line
 
 
 # --- sync ---------------------------------------------------------------------------------------

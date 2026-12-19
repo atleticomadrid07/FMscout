@@ -324,9 +324,10 @@ _DEFINITIONS: Final[tuple[MetricDef, ...]] = (
            "Times dispossessed. Same value as advanced carrying.dispossessed (spike: 277/277).",
            lower_is_better=True),
     # --- creating and passing (1d) -----------------------------------------------------------
-    _count("chances_created", "Chances created (/players)", _P, "chances_created", "outfield",
-           "/players' chances created. Differs from key_passes in about 7% of rows (spike); "
-           "an alternative definition. Never add it to key_passes."),
+    _count("chances_created", "Chances created", _P, "chances_created", "outfield",
+           "Passes leading to a shot, as counted in the match player stats (/players). A "
+           "different definition from key passes (they differ in about 7% of matches). Never "
+           "add it to key_passes."),
     _count("big_chances_created", "Big chances created", _P, "big_chance_created_team_title",
            "outfield", "Big chances created."),
     _fraction("long_balls_completed", "Long-ball completion %", _P, "long_balls_accurate", "all",
@@ -492,6 +493,61 @@ REGISTRY: Final[tuple[MetricDef, ...]] = _INGESTED + tuple(
     _tuned(_volume(_PARENTS[parent], code, label)) for code, label, parent in _VOLUMES
 )
 BY_CODE: Final[dict[str, MetricDef]] = {m.code: m for m in REGISTRY}
+
+# --- display categories (slice 4b): how the UI groups the stat table ---------------------------
+# Display only: nothing is computed from them. Every metric is in exactly one (tested); the
+# categories and the metrics inside them appear on the page in the order listed here.
+CATEGORIES: Final[dict[str, tuple[str, ...]]] = {
+    "Shooting": (
+        "goals", "shots", "shots_on_target", "xg", "npxg", "xgot", "shots_off_target",
+        "shots_blocked", "shots_woodwork", "big_chances_missed", "touches_opp_box",
+        "penalties_missed",
+    ),
+    "Creating": (
+        "assists", "xa", "key_passes", "chances_created", "big_chances_created", "xag", "sca",
+        "gca", "sca_pass_live", "sca_pass_dead", "sca_take_on", "sca_shot", "sca_defensive",
+        "second_assists", "xg_chain", "xg_buildup", "through_balls", "passes_into_box",
+        "corners",
+    ),
+    "Passing": (
+        "passes_completed", "passes_completed_count", "progressive_passes",
+        "long_balls_completed", "long_balls_completed_count", "crosses_completed",
+        "crosses_completed_count", "passes_final_third", "progressive_pass_distance",
+        "switches",
+    ),
+    "Carrying & dribbling": (
+        "dribbles_completed", "dribbles_completed_count", "progressive_carries", "touches",
+        "carries", "carry_distance", "progressive_carry_distance", "carries_final_third",
+        "carries_into_box", "take_ons_completed", "miscontrols", "dispossessed",
+    ),
+    "Defending & duels": (
+        "tackles", "interceptions", "clearances", "headed_clearances", "shot_blocks",
+        "recoveries", "dribbled_past", "clearances_off_line", "last_man_tackles",
+        "defensive_actions", "duels_won", "duels_lost", "ground_duels_won", "aerials_won",
+        "aerials_won_count", "errors_led_to_goal",
+    ),
+    "Fouls & penalties": (
+        "fouls_committed", "was_fouled", "offsides", "penalties_won", "penalties_conceded",
+        "own_goals",
+    ),
+    "Possession value": (
+        "xt", "vaep", "vaep_offensive", "vaep_defensive", "pv", "pv_offensive", "pv_defensive",
+    ),
+    "Goalkeeping": (
+        "saves", "saves_inside_box", "goals_conceded", "goals_prevented", "xgot_faced",
+        "penalties_saved", "diving_saves", "high_claims", "claims_won", "claim_rate",
+        "sweeper_actions", "punches", "throws", "distributions", "launches",
+        "distribution_accuracy", "launch_pct", "avg_pass_length",
+    ),
+}  # fmt: skip
+CATEGORY_OF: Final[dict[str, str]] = {
+    code: name for name, codes in CATEGORIES.items() for code in codes
+}
+# Position on the page (categories in order, then the metrics as listed): 0, 1, 2, ...
+DISPLAY_ORDER: Final[dict[str, int]] = {
+    code: index
+    for index, code in enumerate(code for codes in CATEGORIES.values() for code in codes)
+}
 # What a match sync stores (volume metrics are derived at aggregation instead).
 INGESTED: Final[tuple[MetricDef, ...]] = tuple(m for m in REGISTRY if m.volume_of is None)
 VOLUMES: Final[tuple[MetricDef, ...]] = tuple(m for m in REGISTRY if m.volume_of is not None)

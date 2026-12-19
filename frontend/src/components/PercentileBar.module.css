@@ -1,0 +1,29 @@
+.track {
+  position: relative;
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bar-track);
+  vertical-align: middle;
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--bar);
+}
+
+.neutral {
+  background: var(--bar-neutral);
+}
+
+.median {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--baseline);
+}

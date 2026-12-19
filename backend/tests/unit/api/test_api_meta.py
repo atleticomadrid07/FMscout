@@ -143,6 +143,10 @@ def test_metrics(client: TestClient) -> None:
     assert by_code["npxg"]["model"] and by_code["npxg"]["basis"] == "per90"
     assert by_code["goals"]["outcome"] and by_code["miscontrols"]["direction"] == "lower"
     assert by_code["passes_completed"]["min_attempts"] == 100
+    # Display grouping for the stat table (slice 4b).
+    assert (by_code["goals"]["category"], by_code["goals"]["display_order"]) == ("Shooting", 0)
+    assert by_code["saves"]["category"] == "Goalkeeping"
+    assert sorted(m["display_order"] for m in metrics) == list(range(100))
     assert client.get("/api/v1/metrics/xgot").json()["code"] == "xgot"
     assert error(client.get("/api/v1/metrics/nope")) == (404, "UNKNOWN_METRIC")
 

@@ -800,6 +800,10 @@
             "title": "Basis",
             "type": "string"
           },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -816,6 +820,10 @@
             ],
             "title": "Direction",
             "type": "string"
+          },
+          "display_order": {
+            "title": "Display Order",
+            "type": "integer"
           },
           "kind": {
             "title": "Kind",
@@ -867,6 +875,8 @@
         "required": [
           "code",
           "label",
+          "category",
+          "display_order",
           "unit",
           "kind",
           "source",

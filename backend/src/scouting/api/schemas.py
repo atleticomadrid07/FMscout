@@ -70,6 +70,8 @@ class ScopesOut(_Out):
 class MetricOut(_Out):
     code: str
     label: str
+    category: str  # display group for tables (registry CATEGORIES)
+    display_order: int  # position on the page: sort by it to get categories and rows in order
     unit: str
     kind: str  # count, fraction, model, rating, distance
     source: str  # pitchapi_players or pitchapi_advanced
