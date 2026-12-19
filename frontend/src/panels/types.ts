@@ -9,6 +9,8 @@ export type PanelContext = {
   scope: string
   /** A custom group threshold (≥ 90), or undefined for the stored one. */
   minMinutes: number | undefined
+  /** Another position he's ranked against (viewmodels/rankGroup), or undefined for his own. */
+  against: string | undefined
 }
 
 export type PanelDef = {

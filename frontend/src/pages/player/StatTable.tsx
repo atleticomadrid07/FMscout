@@ -25,7 +25,7 @@ type Props = {
   group: Schemas['GroupOut'] | null
 }
 
-/** Every stat he has, grouped by category: value (per 90 or totals), percentile in his
+/** Every stat he has, grouped by category: value (per 90 or totals), percentile in the
  * group, and the minutes behind it. No data shows "—" with the reason, never 0. */
 export function StatTable({
   lines,
@@ -86,7 +86,7 @@ export function StatTable({
             </th>
             <th
               scope="col"
-              title="Where he ranks in his position group, 0–100: 95th = better than about 95% of them"
+              title="Where he ranks in this group, 0–100: 95th = better than about 95% of them"
             >
               {group ? `Percentile vs ${group.size} ${group.role}s` : 'Percentile'}
             </th>

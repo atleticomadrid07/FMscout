@@ -1,6 +1,6 @@
 # SCHEMA.md: Canonical data model (v1.1, approved)
 
-**Status:** APPROVED 2026-11-19 (D-011), with the answers to §11 folded in. Approving it closed Phase 0. Further changes go through DECISIONS.md (latest: D-019, slice 2e; Phase 2 done).
+**Status:** APPROVED 2026-11-19 (D-011), with the answers to §11 folded in. Approving it closed Phase 0. Further changes go through DECISIONS.md (latest schema change: D-019, slice 2e; Phases 3–4 needed no migration).
 **Based on:** the spike findings in [PITCHAPI_NOTES.md](PITCHAPI_NOTES.md) and decisions D-001 to D-010.
 **Not code.** §5–§7 are built (Phases 1–2); §8 is Phases 6–7.
 
@@ -10,7 +10,7 @@
 2. **Null ≠ 0, everywhere.** A stored 0 means "observed zero". A stored NULL means unknown or undefined. A missing row means "never ingested", which is a bug the tests catch.
 3. **Provenance on every number.** Every stat traces to a source, competition, season, minutes and sample size, through foreign keys rather than copied columns.
 4. **Idempotent and rebuildable.** Re-running a sync gives the same database. The canonical tables can be rebuilt from the raw cache without calling the API (D-004).
-5. **Portable SQL.** SQLite now; nothing that blocks a move to Postgres. The one SQLite-only piece is the FTS5 search index, which is derived and can be rebuilt.
+5. **Portable SQL.** SQLite now; nothing that blocks a move to Postgres. (The FTS5 search index planned here was replaced by an in-memory index in Phase 3, D-020.)
 
 ## 2. Data flow
 
@@ -38,7 +38,7 @@ FM24 .rtf ─► header detection + mapping file ─► fm_import snapshot ─�
 | `raw.db` | `raw_response` only: every API response, gzip-compressed | Large (≈ 1,520 responses per league-season since heatmaps) and only the sync CLI needs it. It can be deleted and re-crawled, backed up separately, and never ships to a hosted site |
 | `scouting.db` | Everything else | Small enough to host. It can be rebuilt from `raw.db` |
 
-User-made content (custom templates, Phases 3–4) will live in a third file, `user.db`, because `scouting.db` is designed to be deleted and rebuilt (D-019).
+User-made content (custom templates) will live in a third file, `user.db`, because `scouting.db` is designed to be deleted and rebuilt (D-019). (Phase 4's saved templates, slice 4g, are planned for browser storage instead: PHASE4_UI.md §6.)
 
 ## 4. Identity
 
@@ -123,7 +123,7 @@ stat_value     appearance_id FK, metric_id FK,
 ```
 
 - **The registry's source of truth is a typed Python module** (`scouting.metrics.registry`), checked by mypy and tests. The `metric` table is synced from it on each run, so metric IDs stay stable. **100 metrics: 95 ingested + 5 derived** (D-019). New metrics are appended so existing IDs never move.
-- **Registry-only fields (not columns):** `outcome` (needs a goal or a penalty: goals, assists, gca, second_assists, big_chances_missed, goals_conceded, errors_led_to_goal, own_goals, penalties_missed, penalties_saved; kept off templates) and `volume_of` (a derived volume metric's success-rate parent). The API reads them from the registry, so they needed no migration.
+- **Registry-only fields (not columns):** `outcome` (needs a goal or a penalty: goals, assists, gca, second_assists, big_chances_missed, goals_conceded, errors_led_to_goal, own_goals, penalties_missed, penalties_saved; kept off templates), `volume_of` (a derived volume metric's success-rate parent), and since slice 4b the display `CATEGORIES` / `DISPLAY_ORDER` (8 groups for the stat table). The API reads them from the registry, so they needed no migration.
 - **Derived volume metrics** (slice 2e, D-019): `passes_completed_count`, `crosses_completed_count`, `dribbles_completed_count`, `long_balls_completed_count`, `aerials_won_count`. Each is a `count` metric with its parent's `source`, `source_key` and `applies_to`; the match sync skips them (no `stat_value` rows); aggregation copies the parent's season row (successes, exposure minutes, per 90) so they're ranked per 90 next to the parent's success rate.
 - **Only registry metrics get ingested.** Fantasy points, the shotmap flag and other noise are dropped at parse time, but they stay in `raw.db`.
 - **`applies_to`** (added in slice 1c): a metric that doesn't describe a player gets **no row**, not a 0. A striker has no `saves` row, and a keeper has no `shots` row. A player counts as a goalkeeper if he started in slot 11 or came on as a sub with category 0. Without lineup data, keeper-only stats like `saves` decide it.
@@ -164,11 +164,7 @@ Per-match progress comes from `raw_response` plus the `match.*_status` columns, 
 
 ### Search
 
-```
-player_fts     FTS5 virtual table over (search_name, short_name), content='player'
-```
-
-Derived and rebuilt after each sync (Phase 3). rapidfuzz then re-ranks the FTS candidates, which handles typos and forms like "E. Haaland". **Until then** the CLI looks players up by PitchAPI ID or a name fragment (accents ignored on `search_name`), and a player whose full name or short name equals the query wins outright (D-019); accented short names need the accent.
+The planned `player_fts` FTS5 table was **not built**: Phase 3 uses an in-memory rapidfuzz index per scope, cached on the scope's `computed_at` (D-020). Names are compared accent-free.
 
 ### Raw cache (`raw.db`)
 
@@ -238,15 +234,15 @@ percentile         peer_group_id, player_id, metric_id, basis ('per90'|'rate'),
 - **Fractions:** `rate = SUM(value) / SUM(denominator)`, NULL when the denominator is 0. **Never average per-match percentages.**
 - **Rating:** `avg_rating` is the simple mean over rated matches, and `rated_matches` is always shown next to it. It's never per-90'd, and unrated matches are excluded rather than counted as 0. Low priority: it's stored and shown on the player card, but it isn't part of any default radar template.
 - **Percentiles** are computed within an explicit peer group: same scope (competition-season), same `peer_role`, `minutes ≥ min_minutes`. The UI always shows the group and its size. FM percentiles are computed only within their own import's population.
-- **Percentile formula (D-014):** midpoint, pct = (below + ½ × tied) ÷ n × 100, on per-90 for counts (including the derived volume metrics), model outputs and distances and on rate for fractions. Stored raw (low value = low percentile); the UI flips lower-is-better metrics. Eligibility is per metric: per-90 metrics need the minimum minutes on that metric's own exposure, and fraction metrics need `metric.min_attempts` (passes 100 since D-019); an ineligible player has no `percentile` row for that metric (the UI derives the reason from `player_scope_stat`). `ranked_among` records how many were ranked. Groups under 20 players get a small-sample warning. A player outside the group (added by hand) is ranked on the fly against the stored values without joining it (`rank_against`).
-- **Minimum minutes:** the default is 25% of the scope's possible minutes (≈ 855 for a 38-match season), scaled to matches played for a season in progress, and **adjustable in the UI**. A non-default threshold is computed on the fly from `player_scope_stat`; only the default is stored in `percentile`.
+- **Percentile formula (D-014):** midpoint, pct = (below + ½ × tied) ÷ n × 100, on per-90 for counts (including the derived volume metrics), model outputs and distances and on rate for fractions. Stored raw (low value = low percentile); the UI flips lower-is-better metrics. Eligibility is per metric: per-90 metrics need the minimum minutes on that metric's own exposure, and fraction metrics need `metric.min_attempts` (passes 100 since D-019); an ineligible player has no `percentile` row for that metric (the UI derives the reason from `player_scope_stat`). `ranked_among` records how many were ranked. Groups under 20 players get a small-sample warning. A player outside the group (added by hand) is ranked on the fly against the group's members without joining it (D-020).
+- **Minimum minutes:** the default is 25% of the scope's possible minutes (≈ 855 for a 38-match season), scaled to matches played for a season in progress, and **adjustable in the UI** (≥ 90). A non-default threshold is computed on the fly from `player_scope_stat` (`live_group`, D-020); only the default is stored in `percentile`.
 - **Players added manually:** you can add any player to a comparison, even one below the threshold or from another peer role. That player is ranked against the chosen peer group's distribution but **isn't added to it**, so the other players' percentiles don't change. The UI flags them ("below minimum minutes" / "outside peer group") and shows their minutes.
 - **When aggregates run:** they're rebuilt for each affected scope after a sync, so the UI never scans `stat_value`.
 
 ### Position templates (slice 2e, D-015, D-019)
 
 - **File:** `backend/src/scouting/mappings/position_templates.toml`, one template per peer role: a label and sections of metric codes (GK 8 metrics, the rest 12). Not a table: templates only select stored values, so applying one computes nothing.
-- **Shape** (`scouting.metrics.templates.Template`): id (`builtin:ROLE`), peer role, label, sections, `builtin`. User-made templates will share the shape and live in `user.db` (Phases 3–4).
+- **Shape** (`scouting.metrics.templates.Template`): id (`builtin:ROLE`), peer role, label, sections, `builtin`. User-made templates will share the shape.
 - **Checks** return findings with a severity. Errors: unknown metric, metric that doesn't apply to the position (`applies_to`), duplicate, empty section, unknown role. Errors for built-ins, warnings for custom templates: an outcome metric, both halves of a near-duplicate pair (xa/xag, key_passes/chances_created, dribbles_completed/take_ons_completed, claims_won/claim_rate), size outside 8–14. With a season: a warning when fewer than half the group is ranked on a metric.
 - **Applying** a template to a player-season gives rows per section: value, percentile and group size, model flag, direction, and the reason when there's no percentile ("needs 100 attempts (has 18)", "not ranked: below 855 min", "no data"). A template for another position than the player's group is flagged: his percentiles are still against his own group.
 
@@ -347,14 +343,3 @@ Each import is a snapshot, so tracking a player over time means comparing scopes
 | 6 | Unused substitutes | **Not stored** |
 | 7 | Mid-season moves within one competition | **One row per player per competition-season**, with a per-team breakdown |
 | 8 | FM unique ID in `.rtf` exports | **Verify in Phase 6** with a real file |
-
-## 12. What Phase 1 builds from this
-
-- **Alembic migrations:**
-  - **Reference:** `competition`, `season`, `team`, `player`, and the four `*_source_id` maps
-  - **Matches and stats:** `match`, `appearance`, `metric`, `stat_value`, `formation_role`
-  - **Sync and search:** `sync_state`, `player_fts`
-  - (`raw.db`'s `raw_response` is created by `RawStore`, not Alembic; done in slice 1a)
-- **Code:** the cache layer over `PitchApiClient`, Pydantic parsers for the 5 endpoints, the registry (an initial metric list), the normalizer, and the `sync` CLI command.
-- **Exit test:** two full EPL 2025/26 syncs produce an identical `scouting.db`, and a sync killed halfway resumes correctly.
-- §6 (aggregates and percentiles) is Phase 2 (done). §8 (FM) is Phases 6–7.

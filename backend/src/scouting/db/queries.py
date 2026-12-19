@@ -205,6 +205,9 @@ class SeasonStatLine:
     min_attempts: int | None = None
     pct: float | None = None  # within the player's peer group; None = not ranked
     ranked_among: int | None = None
+    # Why pct is None, when he's ranked against another position's group (api.ranking); for his
+    # own group the reason follows from the numbers (metrics.templates.missing_reason).
+    reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

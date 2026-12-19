@@ -12,6 +12,17 @@ export function ModelBadge() {
   )
 }
 
+export function OutcomeBadge() {
+  return (
+    <span
+      className={styles.badge}
+      title="An outcome: needs a goal or a penalty, so it varies more than the play behind it"
+    >
+      outcome
+    </span>
+  )
+}
+
 export function DirectionMark({ direction }: { direction: 'higher' | 'lower' | 'none' }) {
   if (direction === 'lower') {
     return (

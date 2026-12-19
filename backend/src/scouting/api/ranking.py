@@ -1,6 +1,6 @@
 """Percentiles at a non-default minimum minutes, and ranking a player from outside a group
-(slice 3d; D-020). Same eligibility rules and midpoint formula as the stored percentiles,
-computed per request with metrics.percentiles.live_group; nothing is written."""
+(slices 3d and 4c-3; D-020, D-023). Same eligibility rules and midpoint formula as the
+stored percentiles, computed per request with metrics.percentiles.live_group; nothing is written."""
 
 from __future__ import annotations
 
@@ -93,3 +93,44 @@ def rank_in(line: SeasonStatLine | None, group: LiveGroup, *, member: bool) -> R
     if ranked is None:
         return Ranked(None, None, f"nobody in the {group.peer_role} group ranks on it")
     return Ranked(ranked[0], ranked[1], None)
+
+
+def ranked_season(
+    session: Session,
+    scope: ScopeSummary,
+    season: PlayerSeason,
+    *,
+    min_minutes: int | None,
+    against: str | None,
+) -> tuple[PlayerSeason, bool]:
+    """His season as /stats and /template rank it, and whether he's outside the group: in his
+    own group by default, or against the members of `against`'s (as /compare does)."""
+    threshold = custom_threshold(scope, min_minutes)
+    assert scope.min_minutes is not None
+    level = scope.min_minutes if threshold is None else threshold
+    if against is not None and not (season.peer_role == against and season.minutes >= level):
+        return _season_from_outside(session, scope, season, against, level), True
+    if threshold is not None:
+        season = season_at(session, scope, season, threshold)
+    return season, False
+
+
+def _season_from_outside(
+    session: Session, scope: ScopeSummary, season: PlayerSeason, role: str, min_minutes: int
+) -> PlayerSeason:
+    """A group nobody reaches has size 0, and every line then says nobody ranks on it."""
+    assert scope.scope_id is not None
+    codes = [line.code for line in season.stats]
+    group = live_group(session, scope.scope_id, role, min_minutes, codes)
+    stats = []
+    for line in season.stats:
+        ranked = rank_in(line, group, member=False)
+        stats.append(
+            replace(line, pct=ranked.pct, ranked_among=ranked.ranked_among, reason=ranked.reason)
+        )
+    return replace(
+        season,
+        group=GroupInfo(role, group.size, min_minutes),
+        group_min_minutes=min_minutes,
+        stats=stats,
+    )

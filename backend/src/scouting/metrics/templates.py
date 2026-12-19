@@ -124,6 +124,12 @@ def _applies(metric: MetricDef, peer_role: str) -> bool:
     return metric.applies_to in allowed
 
 
+def _label(code: str) -> str:
+    """A metric as the user sees it; findings are shown in the UI and the CLI."""
+    metric = BY_CODE.get(code)
+    return metric.label if metric is not None else code
+
+
 def check_template(template: Template) -> list[Finding]:
     """What's wrong with a template, from the registry alone. Built-in templates turn the
     judgement-call rules (outcomes, near-duplicates, size) into errors."""
@@ -141,7 +147,7 @@ def check_template(template: Template) -> list[Finding]:
     seen: set[str] = set()
     for code in template.codes:
         if code in seen:
-            findings.append(Finding("error", "duplicate", f"{code} appears twice", code))
+            findings.append(Finding("error", "duplicate", f"{_label(code)} appears twice", code))
             continue
         seen.add(code)
         metric = BY_CODE.get(code)
@@ -154,7 +160,7 @@ def check_template(template: Template) -> list[Finding]:
                 Finding(
                     "error",
                     "wrong_position",
-                    f"{code} is recorded for {whose}: no {template.peer_role} has it",
+                    f"{metric.label} is recorded for {whose}: no {template.peer_role} has it",
                     code,
                 )
             )
@@ -163,7 +169,8 @@ def check_template(template: Template) -> list[Finding]:
                 Finding(
                     strict,
                     "outcome",
-                    f"{code} is an outcome (needs a goal or a penalty), not a process metric",
+                    f"{metric.label} is an outcome (needs a goal or a penalty), "
+                    "not a process metric",
                     code,
                 )
             )
@@ -173,7 +180,7 @@ def check_template(template: Template) -> list[Finding]:
                 Finding(
                     strict,
                     "near_duplicate",
-                    f"{first} and {second} measure nearly the same thing: keep one",
+                    f"{_label(first)} and {_label(second)} measure nearly the same thing: keep one",
                     second,
                 )
             )
@@ -205,7 +212,7 @@ def check_coverage(
                 Finding(
                     "warning",
                     "low_coverage",
-                    f"{code}: only {ranked} of {group.size} {group.peer_role}s ranked",
+                    f"{_label(code)}: only {ranked} of {group.size} {group.peer_role}s ranked",
                     code,
                 )
             )
@@ -248,6 +255,8 @@ def missing_reason(line: SeasonStatLine | None, season: PlayerSeason) -> str:
         return f"not ranked: below {threshold} min" if threshold is not None else "not ranked"
     if line is None:
         return "no data"
+    if line.reason is not None:
+        return line.reason
     return stat_reason(
         is_fraction=line.kind == "fraction",
         min_attempts=line.min_attempts,

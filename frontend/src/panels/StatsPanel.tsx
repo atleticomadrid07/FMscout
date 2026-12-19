@@ -8,13 +8,18 @@ import type { StatView } from '../viewmodels/statLine'
 import type { PanelContext } from './types'
 
 /** The full stat table (slice 4b), as a panel. URL: `view=totals`. */
-export function StatsPanel({ player, scope, minMinutes }: PanelContext) {
+export function StatsPanel({ player, scope, minMinutes, against }: PanelContext) {
   const [params, setParams] = useSearchParams()
   const view: StatView = params.get('view') === 'totals' ? 'totals' : 'per90'
   const stats = $api.useQuery(
     'get',
     '/api/v1/players/{player_id}/stats',
-    { params: { path: { player_id: player.id }, query: { scope, min_minutes: minMinutes } } },
+    {
+      params: {
+        path: { player_id: player.id },
+        query: { scope, min_minutes: minMinutes, against },
+      },
+    },
     { placeholderData: keepPreviousData },
   )
   const metrics = $api.useQuery('get', '/api/v1/metrics', {}, { staleTime: Infinity })

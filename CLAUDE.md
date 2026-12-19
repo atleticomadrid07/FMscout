@@ -71,9 +71,9 @@ Flag: security issues, race conditions, off-by-one and null/overflow errors, sil
   - Follow-up needed
 
 ## 11. Memory and continuity
-- Maintain `MEMORY.md` in the project folder. Read it at the start of every session. After any significant decision, log what was decided, why, and which alternatives were rejected.
-- When I say "session end" or "let's stop here," write a summary to `MEMORY.md`: what we worked on, what's complete, what's in progress, decisions made, what to pick up next.
-- Maintain `ERRORS.md`. When an approach takes more than 2 attempts, log what failed, what worked, and what to remember. Check it before suggesting approaches to similar tasks.
+- The project docs live in `docs/` (see §15). Read `docs/MEMORY.md` at the start of every session. After any significant decision, log what was decided, why, and which alternatives were rejected (DECISIONS.md for decisions, MEMORY.md for the session log).
+- When I say "session end" or "let's stop here," write a summary to `docs/MEMORY.md`: what we worked on, what's complete, what's in progress, decisions made, what to pick up next.
+- Maintain `docs/ERRORS.md`. When an approach takes more than 2 attempts, log what failed, what worked, and what to remember. Check it before suggesting approaches to similar tasks.
 
 ## 12. Absolute constraints
 - No malware or weaponized exploits. Defensive and educational security work is fine.
@@ -90,7 +90,20 @@ Flag: security issues, race conditions, off-by-one and null/overflow errors, sil
   - FM and real-world metrics are compared only via an explicit comparability mapping (direct / approximate / not comparable).
   - Treat the `.fm` binary save as a stretch goal; research feasibility before writing any parser, and don't fabricate format details.
   - Idempotent, resumable ingestion with caching and backoff.
-- **Stack (not yet chosen):** Backend: [ ] | Frontend: [ ] | Database: [SQLite to start] | Testing: [ ] | Linting: [ ]. Recommend options and wait for my pick.
+- **Stack (chosen; details in docs/PLAN.md, DECISIONS.md, PHASE4_UI.md):** Backend: [Python 3.12, uv, FastAPI + uvicorn, Pydantic v2, SQLAlchemy 2.1 + Alembic, Typer CLI, rapidfuzz] | Frontend: [Vite 8 + React 19 + strict TypeScript ~5.9, react-router (library mode), TanStack Query + openapi-fetch/openapi-react-query, ECharts 6 (SVG renderer), Radix (`radix-ui`), CSS Modules + CSS-variable tokens, npm] | Database: [SQLite (scouting.db + raw.db cache)] | Testing: [pytest + hypothesis; Vitest + Testing Library] | Linting: [ruff, mypy --strict; oxlint, Prettier, tsc strict]
 
 ## 14. Other projects
 Language: | Framework: | Package manager: | Database: | Testing: | Linting:
+
+## 15. Working in Claude Code on this repo (moved from claude.ai, 2026-12)
+- **Repo:** `~/dev/FMscout` (macOS, zsh), pushed to GitHub. Backend in `backend/` (run commands from there with `uv run …`), frontend in `frontend/`.
+- **Docs:** `docs/` is the canonical doc set (refreshed 2026-12-19 from the claude.ai Project's `claude/` folder; the Project copies are no longer updated): CONTEXT.md (full briefing, written at the end of Phase 3), MEMORY.md (session log; its newest session is ahead of CONTEXT and PLAN), DECISIONS.md, PLAN.md, SCHEMA.md, PHASE3_API.md, PHASE4_UI.md (the UI design and slice table), PITCHAPI_NOTES.md, ERRORS.md, TEMPLATE_OPTIONS.md, plus ARCHITECTURE.md (layer rules: follow them) and future_features.txt (my notes). Read before writing; keep them current after each slice. Don't recreate `docs/CLAUDE.md`: this root file replaced it.
+- **Where we are:** Phase 4 (MVP UI). 4a, 4b done; 4c-1 (profile tabs, pizza/polygon) delivered, awaiting my check; next 4c-2 (stat swapping + `GET /templates/check`). Docs are current as of the move (D-021 has the Phase 4 decisions).
+- **Changes go on a branch per slice** (`git switch -c slice-4c2` etc.). Edit files in place; I review with `git diff` before anything is committed. **Never commit, push, or open a PR unless I ask.**
+- **Migrations:** I generate and run Alembic migrations myself. Write the migration body for me to paste (or propose the exact command); never run `alembic upgrade`/`revision` yourself.
+- **Dependencies:** propose `uv add …` / `npm install …` and wait for my yes; don't hand-edit `pyproject.toml`, `uv.lock`, or the npm lockfile.
+- **Never touch or commit** `.env`, `backend/data/`, `backend/spikes/data/`, `scouting.db`, `raw.db`. Never print the API key.
+- **Lint/format only the files you changed** (`uv run ruff format <files>`, `uv run ruff check --fix <files>`); whole-folder `--fix` also rewrites my `config/settings.py` (missing final newline, leave it).
+- **Checks before calling a slice done:** backend `uv run pytest`, `uv run mypy`, ruff on changed files; frontend `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. If the OpenAPI contract changes on purpose: `UPDATE_OPENAPI=1 uv run pytest tests/unit/api/test_api_meta.py -k openapi`, then `npm run gen:api` in `frontend/`.
+- **Tests:** pytest runs with `--import-mode=importlib` and no `__init__.py`: one `tests/conftest.py`, test modules never import each other.
+- **Real-data checks:** you can run read-only commands against my real database (`uv run scouting inspect …`, `report …`, the API with `uv run scouting serve`) when I say so; anything that syncs from PitchAPI or rebuilds aggregates needs my yes first (§3).

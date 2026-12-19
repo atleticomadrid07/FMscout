@@ -18,7 +18,7 @@ from scouting.api.mapping import (
     rate_scale,
     stat_line_out,
 )
-from scouting.api.ranking import custom_threshold, season_at
+from scouting.api.ranking import custom_threshold, ranked_season
 from scouting.api.schemas import (
     MatchValueOut,
     PlayerCoverageOut,
@@ -51,6 +51,14 @@ MinMinutes = Annotated[
         ge=MIN_MINUTES_FLOOR,
         description="Rank in a peer group of players with at least this many minutes, "
         "computed on the fly (`stored: false`); default: the stored threshold",
+    ),
+]
+
+Against = Annotated[
+    str | None,
+    Query(
+        description="Rank him against this role's group without adding him to it "
+        "(`outside_group: true`); default: his own group",
     ),
 ]
 
@@ -170,21 +178,26 @@ def get_player_stats(
     scope: ScopeKey,
     metrics: Annotated[str | None, Query(description="Comma-separated metric codes")] = None,
     min_minutes: MinMinutes = None,
+    against: Against = None,
 ) -> StatsOut:
     """The full stat table (or the chosen metrics, in the order given)."""
     codes = metric_codes(metrics)
+    if against is not None:
+        check_role(against)
     summary = aggregated_scope(session, scope)
     _, season = player_in_scope(session, summary, player_id)
-    threshold = custom_threshold(summary, min_minutes)
-    if threshold is not None:
-        season = season_at(session, summary, season, threshold)
+    season, outside = ranked_season(
+        session, summary, season, min_minutes=min_minutes, against=against
+    )
+    stored = custom_threshold(summary, min_minutes) is None
     lines = {line.code: line for line in season.stats}
     order = codes if codes is not None else [line.code for line in season.stats]
     return StatsOut(
         player=PlayerRefOut(id=season.external_id, name=season.name),
         provenance=provenance(summary),
         minutes=season.minutes,
-        group=group_out(season.group, stored=threshold is None),
+        group=group_out(season.group, stored=stored),
+        outside_group=outside,
         stats=[stat_line_out(lines[c], season) for c in order if c in lines],
         missing=[c for c in order if c not in lines],
     )
@@ -243,9 +256,13 @@ def get_player_template(
         Query(description="A template id (builtin:ST) or a peer role (ST); default: his own"),
     ] = None,
     min_minutes: MinMinutes = None,
+    against: Against = None,
 ) -> PlayerTemplateOut:
     """Radar data: the player's season through a position template, in its sections. A
-    template for another position is still ranked in his own group (`same_group: false`)."""
+    template for another position (`same_group: false`) is still ranked in his own group,
+    unless `against=` names another."""
+    if against is not None:
+        check_role(against)
     summary = aggregated_scope(session, scope)
     _, season = player_in_scope(session, summary, player_id)
     if template is not None:
@@ -258,15 +275,17 @@ def get_player_template(
             "TEMPLATE_REQUIRED",
             f"{season.external_id} has no peer role (no starts); pass template=, e.g. builtin:ST",
         )
-    threshold = custom_threshold(summary, min_minutes)
-    if threshold is not None:
-        season = season_at(session, summary, season, threshold)
+    season, outside = ranked_season(
+        session, summary, season, min_minutes=min_minutes, against=against
+    )
+    stored = custom_threshold(summary, min_minutes) is None
     view = apply_template(season, chosen)
     return PlayerTemplateOut(
         player=PlayerRefOut(id=season.external_id, name=season.name),
         provenance=provenance(summary),
         minutes=season.minutes,
-        group=group_out(view.group, stored=threshold is None),
+        group=group_out(view.group, stored=stored),
+        outside_group=outside,
         template=TemplateRefOut(
             id=chosen.id,
             label=chosen.label,

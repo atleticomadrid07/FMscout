@@ -2,6 +2,7 @@
  * Pizza: one wedge per metric, length = display percentile, coloured by template section.
  * Radar: the same percentiles as a polygon. Missing percentiles draw nothing (never 0). */
 import { axisLabel, tooltipLines, type ProfileItem } from '../viewmodels/profileChart'
+import type { ChartClick } from './EChart'
 import type { EChartsOption } from './echarts'
 import type { ChartTokens } from './tokens'
 
@@ -15,6 +16,25 @@ function tooltipHtml(item: ProfileItem | undefined): string {
   if (!item) return ''
   const [title, ...rest] = tooltipLines(item)
   return `<strong>${escapeHtml(title ?? '')}</strong><br/>${rest.map(escapeHtml).join('<br/>')}`
+}
+
+/** Clickable labels get ECharts' own tooltip, which only repeats the label: show the stat's
+ * details instead, as on a wedge. */
+function labelTooltip(items: ProfileItem[]) {
+  return {
+    formatter: (p: { name: string }) => tooltipHtml(items.find((i) => axisLabel(i) === p.name)),
+  }
+}
+
+/** The stat behind a click on either chart: a wedge (or its grey track), or a label. Clicking
+ * the polygon itself is no particular stat. */
+export function clickedItem(click: ChartClick, items: ProfileItem[]): ProfileItem | undefined {
+  if (click.componentType === 'series' && click.seriesType === 'bar') {
+    return items[click.dataIndex ?? -1]
+  }
+  if (click.componentType === 'angleAxis') return items.find((i) => axisLabel(i) === click.value)
+  if (click.componentType === 'radar') return items.find((i) => axisLabel(i) === click.name)
+  return undefined
 }
 
 function sectionColour(tokens: ChartTokens, index: number): string {
@@ -45,6 +65,8 @@ export function pizzaOption(items: ProfileItem[], tokens: ChartTokens): EChartsO
     angleAxis: {
       type: 'category',
       data: items.map(axisLabel),
+      triggerEvent: true, // labels are clickable (stat swaps)
+      tooltip: labelTooltip(items),
       // Centre the first wedge at the top, so the top and bottom labels don't collide.
       startAngle: 90 + 180 / Math.max(items.length, 1),
       axisLine: { show: false },
@@ -63,11 +85,11 @@ export function pizzaOption(items: ProfileItem[], tokens: ChartTokens): EChartsO
     },
     series: [
       {
-        // Track: the full wedge in a recessive tone, so short wedges still show their slot.
+        // Track: the full wedge in a recessive tone, so short wedges still show their slot and
+        // short or empty ones can be hovered (why there's no percentile) and clicked.
         ...base,
         name: 'track',
-        silent: true,
-        tooltip: { show: false },
+        emphasis: { disabled: true },
         data: items.map(() => 100),
         itemStyle: { color: tokens.grid, opacity: 0.35 },
       },
@@ -124,6 +146,8 @@ export function radarOption(
       center: ['50%', '50%'],
       radius: '62%',
       shape: 'polygon',
+      triggerEvent: true, // labels are clickable (stat swaps)
+      tooltip: labelTooltip(items),
       splitNumber: 4,
       indicator: drawn.map((item) => ({ name: axisLabel(item), min: 0, max: 100 })),
       axisName: { color: tokens.text, fontSize: 11, lineHeight: 14 },

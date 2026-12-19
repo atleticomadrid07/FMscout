@@ -34,6 +34,7 @@ Each entry: date, decision, why, and the alternatives that were rejected.
 ## D-007 · 2026-11-18 · Hosting comes later, gated on a terms-of-use check
 - **Decision:** It will be hosted eventually on the user's website. Before deploying, confirm that PitchAPI's terms allow caching and display of their data. The review we found states no data license, and neither do the official docs (checked 2026-11-19).
 - **Update 2026-11-20:** the user is unsure whether to host at all. Local-only for now; nothing in Phases 2–6 depends on the choice.
+- **Update 2026-11-29:** the user confirmed PitchAPI's terms allow showing player photos (`image_url`), caching the data and hosting the app ("terms have been confirmed"; "we can cache the data and host"). Claude hasn't seen the terms. The gate is lifted: hosting is possible but not scheduled; the app still runs locally.
 
 ## D-008 · 2026-11-19 · Repo structure: one repo, `src/` layout, layered packages
 - **Decision:**
@@ -184,7 +185,7 @@ Evidence: `scouting report depth` on EPL 2025/26 (slices 2d-2 and 2d-2b, run by 
   - An 8→6 override for Kamara/Tonali.
 
 ## D-019 · 2026-11-21 · Slice 2e: position templates, volume metrics, and the end of Phase 2
-Evidence: `scripts/template_options.py` (per metric and peer group: ranked, zero share, median, p90), `scripts/check_2e.py` and `scouting report templates` on EPL 2025/26, run by the user. Option lists: `claude/TEMPLATE_OPTIONS.md` (the history of the picks; the TOML file is authoritative).
+Evidence: `scripts/template_options.py` (per metric and peer group: ranked, zero share, median, p90), `scripts/check_2e.py` and `scouting report templates` on EPL 2025/26, run by the user. Option lists: `TEMPLATE_OPTIONS.md` (the history of the picks; the TOML file is authoritative).
 - **Templates (user's picks):** `backend/src/scouting/mappings/position_templates.toml`, one per peer role, in sections. GK 8 (goals prevented, saves; claims won, high claims, punches; sweeper actions; distribution accuracy, progressive passes). CB, FB, DM, CM, AM, W, ST 12 each (see the file). **W is deliberately attacking** (no out-of-possession metric; user). **ST keeps xGOT** (includes penalties: accepted) **and defensive actions** (accepted as long as it's consistent match to match). `report templates` on the real season: all 8 pass, every metric ranks more than half its group.
 - **A. Volume next to success rates.** `*_completed` / `*_won` fractions ranked only the success rate (a winger 2/2 on dribbles outranked one 4/8). Five derived count metrics, ranked per 90: `passes_completed_count`, `crosses_completed_count`, `dribbles_completed_count`, `long_balls_completed_count`, `aerials_won_count`. **Derived at aggregation** from the parent's season row (registry `volume_of`; same successes and exposure minutes; never stored per match, so no renormalize and no migration). The parents were relabelled "Pass completion %", "Cross completion %", "Dribble success %", "Long-ball completion %", "Aerial duel success %". Example of why: Salah, dribble success 1st (lowest) of 63 Ws but successful dribbles per 90 27th of 65; crosses per 90 76th but cross completion 24th.
 - **B. Near-duplicate pairs:** `dribbles_completed` (/players) over `take_ons_completed` (advanced), `chances_created` (/players) over `key_passes`: coverage when advanced analytics are missing (D-012) and FM's column names; eligibility nearly identical (W 63 vs 64).
@@ -204,7 +205,7 @@ Evidence: `scripts/template_options.py` (per metric and peer group: ranked, zero
   - Recoveries on the W template (the user wants an attacking profile).
 
 ## D-020 · 2026-11-22 · Phase 3: the read-only API (decisions, and slices 3a–3e as built) — PHASE 3 DONE
-Design: `claude/PHASE3_API.md`. The user's "let's go ahead and go on 3a" (2026-11-22) was taken as **all six recommendations**; stated as an assumption when 3a was delivered, no objection since. Slice 3d's details were the user's own calls (below).
+Design: `PHASE3_API.md`. The user's "let's go ahead and go on 3a" (2026-11-22) was taken as **all six recommendations**; stated as an assumption when 3a was delivered, no objection since. Slice 3d's details were the user's own calls (below).
 - **Decisions:**
   1. **Search: in-memory rapidfuzz index** per scope (no FTS5 table, no migration). Replaces the FTS5 plan in PLAN's stack table.
   2. **Public IDs = source IDs:** players by PitchAPI ID (`p_1reWwN`; FM players later get their own prefix), seasons by a scope key built from source IDs, `l_4WFCIZ.2025-2026` (a dot, since the slash in "2025/2026" would break URL paths). Survives a rebuild from an empty database.
@@ -243,3 +244,31 @@ Design: `claude/PHASE3_API.md`. The user's "let's go ahead and go on 3a" (2026-1
 - **Layering held:** `api` imports only `db`, `metrics`, `domain`, `config`; `scouting serve` loads the app by import string, so `cli` doesn't import `api`.
 - **Backlog:** search scoring (user: "we can sort out search scoring later"): short fuzzy noise below the right player (José Sá 90 for "salah"; E. Rowe / E. Eze 85.5 for "E. Haaland"), from WRatio's partial matching of short names.
 - **Rejected:** SQLite FTS5 (migration, raw SQL, a rebuild step; pays off only at hundreds of thousands of names); internal integer IDs in URLs (change on a rebuild); async handlers with aiosqlite (duplicate query layer for no gain); custom-template storage now; endpoint tests without a snapshot; requiring `metrics=`/`template=` in `/compare`, or erroring on mixed positions; ranking an outsider against the members plus himself; ranking outsiders on rates without the attempt minimums; `min_minutes` below 90; a full hand-written API reference in the README.
+
+## D-021 · 2026-11-23 → 2026-11-29 · Phase 4: the MVP UI (decisions so far)
+Design: `PHASE4_UI.md` (§10 decisions, §11 slices, §12 changes since the draft).
+- **From the discussion (2026-11-22/23, user):** ECharts; pizza plots, **layered polygon (radar) charts for comparisons**, scatter, bars; a **left menu** (top bar: search, season, theme); **players only** (all team pages and team search in Phase 5); custom templates **option (a) now** (swaps kept in the URL), (b) saved templates later; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
+- **Design decisions (user, 2026-11-23: "All recommended : Go"):** (1) CSS Modules + CSS-variable tokens; (2) Radix primitives (`radix-ui`); (3) React Router (library mode); (4) a backend `GET /templates/check` for the swap picker's warnings (slice 4c-2); (5) saved templates (option b) as the last MVP feature slice (4g); (6) tokens + light/dark in the MVP, the ~8 presets the first post-MVP slice; (7) npm.
+- **As built, Claude's calls (accepted):** TypeScript pinned ~5.9.3 (openapi-typescript peers ^5); oxlint instead of ESLint; openapi-fetch + openapi-react-query over the generated types; Vite dev proxy for `/api`; package.json and lockfile shipped, `npm ci`.
+- **4b (user, 2026-11-28):** a **generic home page** (a snapshot of what the app offers, no stats, only existing features); registry `CATEGORIES` (8 display groups) and `display_order` on `/metrics` for the stat table (Claude's grouping; the user may retune); player photos from `image_url` with an initials fallback.
+- **Percentile display (user, 2026-11-29):** ordinals ("88th") with the group named in the column header, replacing "95 of 33", which read as a rank.
+- **Profile layout (user, 2026-11-29):** main info at the top, **tabs** below (Overview · Stats · Charts · Scatter · Form); **pizza by default, toggleable to a polygon**; **scatter is its own tab**; **level 2 custom layouts** (user-chosen panel lists) in the MVP (4g), **level 3** (drag-and-drop) after the MVP; 4c split into 4c-1 (profile, tabs, pizza/polygon) and 4c-2 (stat swapping).
+- **Why:** charts read only data and templates (so FM players reuse them later); the URL holds all view state (bookmarkable, back button works); a panel architecture makes custom layouts a list of panel ids.
+- **Rejected:** Plotly and Recharts (ECharts: radar, polar bars and scatter labelling built in); Tailwind and component libraries (their theming fights the chart tokens); TanStack Router; a stats-heavy home page; "N of M" percentile labels.
+
+## D-022 · 2026-12-19 · Slice 4c-2: stat swapping on the profile chart
+- **Swaps are keyed by metric** (user: 1A): `swap=npxg:xg` = the template's original stat → the one shown. A slot index (`swap=0:xg`, the earlier design) would silently point at another stat once the template file is reordered. A metric appears once per template, so the key is unique. Swaps that can't work are ignored.
+- **Two ways in** (user: 2B): a click on the chart, and an "Edit stats" row of chips. The chart is a single image to assistive technology and the polygon leaves out stats without a percentile, so a click alone wouldn't reach everything.
+- **Changing template clears the swaps** (user: 3A): they were picked for that position's chart.
+- **Warnings before and after** (user: 4A): outcome stats are tagged in the picker; `/templates/check` findings show under the chart. They never block.
+- **Claude's calls while building:** an edited chart loads all the player's stats once (the Stats tab's request) instead of `metrics=` per swap, so later swaps redraw without a request; `/templates/check` reports bad metrics as findings, not HTTP errors.
+- **Rejected:** slot indexes; chart clicks only; carrying over the swaps that still fit another template; warnings only after picking.
+- The user's follow-up from this slice, ranking against another position, is D-023.
+
+## D-023 · 2026-12-19 · Slice 4c-3: ranked against another position on the profile
+- **The template sets the group** (user: "I want to rank against a different position if a different template is selected, this can be changed if needed"). A "Ranked against" menu overrides it, and choosing another template lets the group follow again. This replaces the 4c-1 behaviour, where another position's template kept percentiles from his own group.
+- **The whole profile uses one group** (user): chart, Stats tab and Output tiles, so a stat never shows two percentiles on one page.
+- **Keepers and outfield players don't mix** (user): they share few stats, so most of a chart would be empty. The UI enforces it; the API doesn't.
+- **Unchanged:** he's ranked against the members only, never added (D-020 B), and labelled "outside his position".
+- **Consequence:** a player with no position group, or under the minutes for his own, gets percentiles against another position, by `/compare`'s rule for outsiders (at least 90 minutes on per-90 stats, minimum attempts on rates).
+- **Rejected:** a separate menu that ignores the template; a group that always follows the template (loses "winger stats against other strikers"); changing only the chart.

@@ -55,3 +55,27 @@ Approaches that failed, what fixed them, and what to remember. Check before sugg
 - **Cause:** tests run with `--import-mode=importlib` and no `__init__.py`, so a second `conftest.py` (in `tests/unit/api/`) and one test module importing another both put the same module name on mypy's path twice.
 - **Fix:** the `api_db` fixture lives in the root `tests/conftest.py`; small helpers (`cli()`, `error()`, the `client` fixture) are repeated inline in each API test file.
 - **Remember:** one `conftest.py`, and test modules never import each other.
+
+## 2026-11-28 · A test started failing because of the date
+- **Symptom:** `test_sync_season_offline` expected "28 from cache (offline)" and got 27, with no code change (found while building slice 4b).
+- **Cause:** the fixture's cached responses are dated 2026-11-20; the league list's refresh window is 7 days, so from 2026-11-27 it counts as stale. Offline, a stale response is still served but was counted in `stale_served_offline`, which the CLI summary didn't print, so the "from cache" total depended on today's date.
+- **Fix:** the summary counts stale-but-served responses as from cache and adds "· N past their refresh date"; a new test checks the line without depending on the clock.
+- **Remember:** anything that compares fixture timestamps with "now" (freshness, TTLs) makes a test date-dependent: inject the clock (`CachedFetcher(now=…)`) or assert on totals that don't change with it.
+
+## 2026-11-28 · The browser's number validation blocked a valid input (frontend)
+- **Symptom:** typing 100 in the minutes box and pressing Apply did nothing (found in Claude's headless-browser check).
+- **Cause:** `<input type="number" min=90 step=45>` makes the browser accept only 90, 135, 180…, and it silently blocks the form submit.
+- **Fix:** `noValidate` on the form and `step=1`; the app validates (integer ≥ 90) and shows its own message.
+- **Remember:** don't use `step` for anything but the allowed granularity; check forms in a real browser, not only with unit tests.
+
+## 2026-11-29 · The polygon chart ran the opposite way to the pizza (frontend)
+- **Symptom:** switching Pizza → Polygon moved every stat to a different position.
+- **Cause:** ECharts lays radar indicators out anticlockwise from the top; the pizza's polar bars run clockwise.
+- **Fix:** `radarOption` keeps the first metric at the top and reverses the rest; the tooltip lists them in template order. A test checks the order.
+- **Remember:** when two chart types show the same items, check that their orientation and start angle match; also, a radar must never draw a missing value as 0 (leave it off and list it).
+
+## 2026-12-19 · Picker and label bugs that only a real browser showed (frontend)
+- **Symptom:** on an already swapped stat, Enter in the picker restored the original; and the polygon's labels showed a pointless tooltip ("Goals 50th") covering their neighbour.
+- **Cause:** Radix focuses the first focusable element in a popover, and "Restore" came before the search box. ECharts' `triggerEvent` (clickable labels) also makes labels react to hover, which turns on its default label tooltip.
+- **Fix:** Restore comes after the input; `angleAxis.tooltip` and `radar.tooltip` have their own formatter, with the stat's details.
+- **Remember:** put the control that should get the focus first in a popover. Component tests mock ECharts, so check chart interactions in a real browser.

@@ -172,6 +172,56 @@ def test_compare_errors(client: TestClient) -> None:
     assert error(client, "/compare") == (400, "BAD_REQUEST")  # players is required
 
 
+# --- against= on /stats and /template (slice 4c-3) ------------------------------------------------
+
+
+@pytest.mark.parametrize("threshold", [{}, {"min_minutes": 100}])
+def test_against_gives_the_compare_numbers(client: TestClient, threshold: dict[str, int]) -> None:
+    body = get(client, "/players/p_CST01/template", template="W", against="W", **threshold)
+    group = body["group"]
+    assert group["role"] == "W" and group["stored"] is (not threshold)
+    assert body["outside_group"] is True and body["template"]["same_group"] is False
+    rows = [r for s in body["sections"] for r in s["rows"]]
+    both = {"players": "p_CST01,p_BAM01", "template": "W", "against": "W", **threshold}
+    striker = players(get(client, "/compare", **both))["p_CST01"]
+    assert group == striker["group"]
+    for row in rows:
+        want = striker["values"][row["metric"]]
+        assert (row["pct"], row["ranked_among"], row["reason"]) == (
+            want["pct"], want["ranked_among"], want["reason"],
+        )  # fmt: skip
+    assert any(r["pct"] is not None for r in rows)
+    stats = get(client, "/players/p_CST01/stats", against="W", **threshold)
+    assert stats["group"] == group and stats["outside_group"] is True
+    lines = {s["metric"]: s for s in stats["stats"]}
+    assert all(lines[r["metric"]] == r for r in rows if r["metric"] in lines)
+
+
+def test_against_never_adds_him_to_the_group(client: TestClient) -> None:
+    body = get(client, "/players/p_CST01/stats", metrics="npxg", against="W")
+    assert body["group"]["size"] == 2 and body["stats"][0]["ranked_among"] == 2
+    assert body["stats"][0]["pct"] == 100.0
+
+
+def test_against_his_own_group_changes_nothing(client: TestClient) -> None:
+    own = get(client, "/players/p_CST01/stats")
+    assert get(client, "/players/p_CST01/stats", against="ST") == own
+    assert own["outside_group"] is False
+
+
+def test_against_without_a_role_or_with_nobody_there(client: TestClient) -> None:
+    sub = get(client, "/players/p_ASB01/stats", against="ST")  # no peer role of his own
+    assert sub["outside_group"] is True and sub["group"]["role"] == "ST"
+    empty = get(client, "/players/p_CST01/stats", metrics="npxg", against="W", min_minutes=99_999)
+    assert empty["group"]["size"] == 0 and empty["stats"][0]["pct"] is None
+    assert empty["stats"][0]["reason"] == "nobody in the W group ranks on it"
+
+
+def test_against_an_unknown_role(client: TestClient) -> None:
+    for path in ("/players/p_CST01/stats", "/players/p_CST01/template"):
+        assert error(client, path, against="LW") == (400, "UNKNOWN_ROLE")
+
+
 # --- min_minutes on /stats, /template, /groups ----------------------------------------------------
 
 
