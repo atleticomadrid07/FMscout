@@ -1,27 +1,28 @@
-import { keepPreviousData } from '@tanstack/react-query'
+import { Tabs } from 'radix-ui'
 import { useParams, useSearchParams } from 'react-router'
 
 import { $api } from '../api/client'
 import { GroupBadge } from '../components/Badges'
 import { ErrorNote, Loading } from '../components/Status'
+import { PANELS, TABS } from '../panels/registry'
+import type { PanelContext } from '../panels/types'
 import { useScope } from '../state/scope'
-import type { StatView } from '../viewmodels/statLine'
-import styles from './player/Player.module.css'
 import { CoverageNotes } from './player/CoverageNotes'
+import styles from './player/Player.module.css'
 import { PlayerFacts, PlayerHeader } from './player/PlayerHeader'
+import { plural } from '../lib/plural'
 import { SixOrEight } from './player/SixOrEight'
-import { StatTable } from './player/StatTable'
 import { MIN_THRESHOLD, ThresholdControl } from './player/ThresholdControl'
 
-/** Player page: card, 6/8 block, coverage, and every stat with its percentile. The URL keeps
- * the season (`s`), the view (`view=totals`) and a custom group threshold (`min`). */
+/** Player profile: his main info at the top, then tabs of panels. The URL keeps the season
+ * (`s`), the tab (`tab`), a custom group threshold (`min`) and each panel's own settings. */
 export function PlayerPage() {
   const { id = '' } = useParams()
   const { key, scope } = useScope()
   const [params, setParams] = useSearchParams()
-  const view: StatView = params.get('view') === 'totals' ? 'totals' : 'per90'
   const minParam = Number(params.get('min'))
   const minMinutes = Number.isInteger(minParam) && minParam >= MIN_THRESHOLD ? minParam : undefined
+  const tab = TABS.find((t) => t.id === params.get('tab'))?.id ?? TABS[0]?.id ?? 'overview'
   const ready = key !== undefined && id !== ''
 
   const player = $api.useQuery(
@@ -30,18 +31,18 @@ export function PlayerPage() {
     { params: { path: { player_id: id }, query: { scope: key ?? '' } } },
     { enabled: ready },
   )
-  const stats = $api.useQuery(
+  // The group at the chosen threshold (stats is cheap and cached; panels reuse it).
+  const groupAtThreshold = $api.useQuery(
     'get',
     '/api/v1/players/{player_id}/stats',
     {
       params: {
         path: { player_id: id },
-        query: { scope: key ?? '', min_minutes: minMinutes },
+        query: { scope: key ?? '', metrics: 'goals,saves', min_minutes: minMinutes },
       },
     },
-    { enabled: ready, placeholderData: keepPreviousData },
+    { enabled: ready && player.data?.peer_role != null },
   )
-  const metrics = $api.useQuery('get', '/api/v1/metrics', {}, { staleTime: Infinity })
 
   function setParam(name: string, value: string | null) {
     setParams((current) => {
@@ -56,25 +57,19 @@ export function PlayerPage() {
   if (player.isError) return <ErrorNote error={player.error} />
   const p = player.data
   const storedMin = scope?.min_minutes ?? null
-  const group = stats.data?.group ?? null
+  const group = minMinutes === undefined ? p.group : (groupAtThreshold.data?.group ?? null)
+  const context: PanelContext = { player: p, scope: key, minMinutes }
 
   return (
     <div className={styles.page}>
-      <PlayerHeader player={p} />
-      <CoverageNotes player={p} />
-      <PlayerFacts player={p} />
-      {p.six_or_eight && <SixOrEight block={p.six_or_eight} />}
-
-      {p.peer_role && (
-        <section className={styles.card} aria-label="Percentile group">
-          <div className={styles.rowBetween}>
+      <section className={styles.profile} aria-label="Player">
+        <PlayerHeader player={p} />
+        <PlayerFacts player={p} />
+        {p.peer_role && (
+          <div className={styles.groupRow}>
             <p className={styles.groupLine}>
               Percentiles vs{' '}
-              {group ? (
-                <GroupBadge group={group} />
-              ) : (
-                <span className={styles.muted}>no group</span>
-              )}
+              {group ? <GroupBadge group={group} /> : <span className={styles.muted}>—</span>}
             </p>
             <ThresholdControl
               key={minMinutes ?? 'stored'}
@@ -83,29 +78,44 @@ export function PlayerPage() {
               onChange={(m) => setParam('min', m === null ? null : String(m))}
             />
           </div>
-        </section>
-      )}
+        )}
+      </section>
+      <CoverageNotes player={p} />
+      {p.six_or_eight && <SixOrEight block={p.six_or_eight} />}
 
-      {stats.isError && <ErrorNote error={stats.error} />}
-      {stats.isPending && <Loading label="Loading stats…" />}
-      {stats.data && metrics.data && (
-        <StatTable
-          lines={stats.data.stats}
-          metrics={metrics.data.metrics}
-          view={view}
-          onView={(v) => setParam('view', v === 'per90' ? null : v)}
-          playerMinutes={p.minutes}
-          unrankedReason={
-            group ? null : (stats.data.stats.find((l) => l.pct === null)?.reason ?? null)
-          }
-          group={group}
-        />
-      )}
+      <Tabs.Root
+        value={tab}
+        onValueChange={(value) => setParam('tab', value === TABS[0]?.id ? null : value)}
+      >
+        <Tabs.List className={styles.tabs} aria-label="Profile sections">
+          {TABS.map((t) => (
+            <Tabs.Trigger key={t.id} value={t.id} className={styles.tab}>
+              {t.label}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+        {TABS.map((t) => (
+          <Tabs.Content key={t.id} value={t.id} className={styles.panels}>
+            {t.panels.map((panelId) => {
+              const panel = PANELS[panelId]
+              return (
+                <section
+                  key={panelId}
+                  className={`${styles.panel} ${styles[panel.size]}`}
+                  aria-label={panel.title}
+                >
+                  <panel.Component {...context} />
+                </section>
+              )
+            })}
+          </Tabs.Content>
+        ))}
+      </Tabs.Root>
 
       <footer className={styles.provenance}>
         Source: {p.provenance.source === 'pitchapi' ? 'PitchAPI' : p.provenance.source} ·{' '}
         {p.provenance.competition} {p.provenance.season} · {p.minutes.toLocaleString('en-GB')} min
-        in {p.matches} matches · aggregated{' '}
+        in {plural(p.matches, 'match', 'matches')} · aggregated{' '}
         {p.provenance.computed_at
           ? new Date(p.provenance.computed_at).toLocaleDateString(undefined, {
               dateStyle: 'medium',

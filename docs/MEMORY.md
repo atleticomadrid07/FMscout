@@ -1,32 +1,48 @@
 # MEMORY.md: session log
 
-**For a full briefing in a new chat, read CONTEXT.md first, then the newest session below** (it may be ahead of CONTEXT/PLAN, which are updated at decision points). Decisions and their reasons are in DECISIONS.md; the data model is in SCHEMA.md; phase status is in PLAN.md; the API as built is in PHASE3_API.md; PitchAPI facts are in PITCHAPI_NOTES.md; past mistakes are in ERRORS.md.
+**For a full briefing in a new chat, read CONTEXT.md first, then the newest session below** (it may be ahead of CONTEXT/PLAN, which are updated at decision points). Decisions and their reasons are in DECISIONS.md; the data model is in SCHEMA.md; phase status is in PLAN.md; the API as built is in PHASE3_API.md; the UI design is in PHASE4_UI.md; PitchAPI facts are in PITCHAPI_NOTES.md; past mistakes are in ERRORS.md.
 
 ## Session 2026-11-18 → 2026-11-20 (Phases 0, 1 and most of 2)
 
 - Phase 0: spike, PitchAPI field inventory, schema approved (D-001 to D-011).
 - Phase 1: slices 1a–1d. EPL 2025/26 fully loaded and verified (D-012, D-013).
 - Phase 2, slices 2a and 2b (D-014); template principle (D-015); CONTEXT.md written.
-- **Decided, not yet in a D-entry:** hosting stays local for now (noted under D-007); Claude maintains the `claude/` doc set (top-level copies' status unconfirmed).
+- **Decided, not yet in a D-entry:** hosting stays local for now (noted under D-007; superseded 2026-11-29, see below); Claude maintains the `claude/` doc set (top-level copies' status unconfirmed).
 
 ## Session 2026-11-20 (evening): slice 2c (done, D-016)
 
 ## Session 2026-11-21: slices 2d (D-017, D-018) and 2e (D-019) — PHASE 2 DONE
 
-- Final: groups GK 25 · CB 67 · FB 62 · DM 28 · CM 48 · AM 17 · W 65 · ST 33; 26,693 percentiles; two offline rebuilds → identical checksums; 554 tests on the user's machine.
+- Final: groups GK 25 · CB 67 · FB 62 · DM 28 · CM 48 · AM 17 · W 65 · ST 33; 26,693 percentiles; 554 tests on the user's machine.
 - User's migration IDs: heatmap depth `5019ed9e4215`, dm peer role `2f97036a9459`.
 
 ## Session 2026-11-21/22: Phase 3 (backend API) — PHASE 3 DONE (D-020)
 
-- **Design** `claude/PHASE3_API.md`; the user's "go on 3a" taken as all six recommendations.
-- **3a, 3b, 3c, 3d built and each verified by the user on EPL 2025/26** (details and numbers in D-020 and CONTEXT §2). 3c/3d: "all tests passed".
-- **User (14:09): search scoring "later"** → PLAN backlog.
-- **3d decisions (21:14):** A first player's template; B outsiders vs members only (FM "bananas stats"); C `min_minutes` on all four endpoints; D minimum 90.
-- **3e (21:30, user: "fix A, … short section plus a pointer to /docs for B → before starting on phase 4, let's discuss first"):** built and delivered `slice_3e.zip` (5 files: repo-root `README.md` with a "Using the API" section + status/stack/layout/roadmap updates; `api/errors.py` `install_openapi` drops FastAPI's 422s and the `HTTPValidationError`/`ValidationError` schemas; `api/app.py` calls it; `tests/unit/api/test_api_meta.py` `test_openapi_lists_400_not_422`; regenerated `openapi.json`, which differs from 3d only by the removed 422s/schemas). 621 passed + 12 skipped in Claude's workspace → **633 expected** on the user's machine (not yet confirmed).
-- **Docs batch written for the Phase 3 close-out:** DECISIONS (D-020 completed: 3c, 3d with the user's reasons, Claude's extra calls, 3e, rejected options), PLAN (Phase 3 done, Phase 3 slice table, Phase 4 next with discussion topics), PHASE3_API (as built, final), CONTEXT (rewritten for "Phase 3 done, discuss Phase 4"), MEMORY. SCHEMA, PITCHAPI_NOTES, ERRORS unchanged.
-- **Next: Phase 4 discussion** (no design or code until the user says so). Topics listed in CONTEXT §3 and PLAN "Still open".
+- 3a–3e built and verified on EPL 2025/26 (details in D-020, PHASE3_API, CONTEXT §2).
 
-**Process notes:** run `ruff format`/`ruff check --fix` only on changed files (whole-folder `--fix` also "fixes" the user's `settings.py` W292; keep it as they have it, never ship it). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Import `metrics.depth` as a module in the CLI; defaults that tests patch must be read at call time. Send migration paste text as `.txt`. `Result.tuples()` is deprecated in SQLAlchemy 2.1. Workspace: use `UV_SYSTEM_CERTS=1` (not `UV_NATIVE_TLS`).
+## Session 2026-11-22/23: Phase 4 discussion and design; slice 4a
+
+- **Discussion answers:** ECharts; pizza plots + **layered polygon (radar) charts for comparisons**, scatter, bars; **left menu** (top bar: search, season, theme); **players only** (all team pages and team search in Phase 5); custom templates **option (a) now** (swaps in the URL), (b) saved templates later; UI rules "start with defaults and tweak"; **light/dark + ~8 preset colour themes** wanted, presets not MVP unless easy.
+- **Design: `claude/PHASE4_UI.md`. User (2026-11-23 17:21): "All recommended : Go"** → (1) CSS Modules + CSS-variable tokens; (2) Radix primitives; (3) React Router; (4) backend `GET /templates/check`; (5) saved templates (b) in 4g; (6) tokens + light/dark in the MVP, ~8 presets first post-MVP; (7) npm. To be recorded as **D-021**.
+- **4a (`slice_4a.zip`)** — VERIFIED by the user 2026-11-28. Deviations: TypeScript pinned ~5.9.3 (openapi-typescript peers ^5), oxlint instead of ESLint; vite 8.3.8, react 19.3, react-router 8.5 (library mode), TanStack Query 5.108, openapi-fetch/openapi-react-query, vitest 5.1; package.json + lockfile shipped (`npm ci`).
+
+## Session 2026-11-28: slice 4b (player page) + generic home page + player photos
+
+- **User:** generic home page (no stats, a snapshot of what's offered, only existing features) + the full player page.
+- **4b (`slice_4b.zip`)** — **user: "it looks good"**.
+  - **Backend:** registry **`CATEGORIES`** (8 display groups), `CATEGORY_OF`, **`DISPLAY_ORDER`**; `/metrics` returns **`category` and `display_order`** (snapshot regenerated). Claude's grouping, the user may retune. Date-dependent test fixed (ERRORS.md).
+  - **Frontend:** generic Home; player page (header, facts, starts by role, 6/8 block with toggle `scout.showDepth`, coverage/not-ranked banner, ThresholdControl `min` ≥ 90, StatTable by category with Per 90 / Totals, filter, badges, ↓ / ~ marks, one-hue percentile bar, provenance footer).
+- **Photos (`slice_4b_photos.zip`):** `PlayerAvatar` (`image_url` from PitchAPI's CDN, lazy, no-referrer, initials fallback). Not yet seen on real EPL photos.
+
+## Session 2026-11-29: percentile display fix; terms confirmed; Phase 4 profile redesign; slice 4c-1
+
+- **Percentile display fix** (user: "the out of x position makes it difficult to understand"): ordinals ("95th") in the table, the group in the header ("Percentile vs 33 STs"), "(N ranked)" only when it differs. Delivered and accepted.
+- **User (2026-11-29): "we can cache the data and host"** → PitchAPI's terms (as the user reports them; not checked by Claude) allow images, caching and hosting. **D-007 to be updated** (it gated hosting on this). Hosting is now possible, not scheduled.
+- **Profile redesign (user's answers):** main info at the top, **tabs** below (Overview · Stats · Charts · Scatter · Form); **pizza default, toggleable to polygon**; **scatter is its own tab**; **level 2 custom layouts in the MVP (4g), level 3 (drag-and-drop) after the MVP**; 4c split into **4c-1** and **4c-2** ("Ok"). Recorded in PHASE4_UI.md §11–12.
+- **4c-1 (`slice_4c1.zip`, `frontend/src` + package.json + lockfile; new deps `echarts` ^6.1, `radix-ui` ^1.8.1)** — delivered, awaiting the user's check. Profile header card + Radix Tabs (`tab=`); panel architecture (`panels/`: types, registry PANELS/TABS, ProfileChartPanel, OutputPanel, StatsPanel); ECharts wrapper (SVG), chart tokens from CSS, `--section-1..5` (validated both modes); pizza (polar bars, grey track, section legend, half-wedge start offset) ↔ polygon (`shape=radar`, same clockwise order, missing stats listed not drawn as 0); template select (`tpl=`); Output tiles (goals/xG/assists/xA + Goals − xG; keepers: saves, conceded, goals prevented, xGOT faced); `lib/plural.ts` ("1 match"). 23 Vitest tests (11 files); backend unchanged (636 expected).
+- **Next: 4c-2** (stat swapping: wedge click → Radix popover, `swap=` in the URL, `GET /templates/check` backend + tests + snapshot). Docs batch still owed: D-007 update, D-021, PLAN/CONTEXT refresh.
+
+**Process notes:** run `ruff format`/`ruff check --fix` only on changed files (never ship `settings.py`). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Send migration paste text as `.txt`. Workspace: `UV_SYSTEM_CERTS=1`. Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`; fixture DB for end-to-end in `/tmp/e2e`, API with `DATABASE_URL=sqlite:////tmp/e2e/scouting.db RAW_DB_PATH=/tmp/e2e/raw.db uv run scouting serve`, `npx vite --host 127.0.0.1`; headless Chrome + Python Playwright (`/tmp/shots/*.py`; run them from `/tmp/shots`, they save to the cwd). Dataviz validator: `node <skill>/scripts/validate_palette.js "<hex,…>" --mode light|dark --surface <hex> --pairs all`. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Python edit scripts must match prettier-formatted text (assert each replacement).
 
 ## How the user works (summary; full list in CONTEXT.md §7)
 

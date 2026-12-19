@@ -5,7 +5,10 @@
  * dataviz palette validator against --surface in both modes: colour-blind and normal-vision
  * separation pass; the light-mode orange/aqua sit under 3:1, so charts label them directly).
  * Percentile bars use one hue (length carries the value; colour doesn't re-encode it) and a
- * grey for style metrics that are neither good nor bad.
+ * grey for style metrics that are neither good nor bad. --section-1..5 colour template
+ * sections on the pizza (dataviz slots 1–5: adjacent pairs, including last-next-to-first,
+ * pass in both modes; light-mode slots 2–5 are under 3:1, so every wedge is labelled and the
+ * sections have a legend).
  */
 :root,
 [data-theme='light'] {
@@ -28,6 +31,11 @@
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
+  --section-1: #257de0;
+  --section-2: #f47230;
+  --section-3: #00b894;
+  --section-4: #f2a600;
+  --section-5: #ee7fac;
   --bar: #257de0;
   --bar-neutral: #9a9a9a;
   --bar-track: #e7e9ed;
@@ -55,6 +63,11 @@
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #00a888;
+  --section-1: #338ced;
+  --section-2: #e76624;
+  --section-3: #00a888;
+  --section-4: #d28e05;
+  --section-5: #e24d8b;
   --bar: #338ced;
   --bar-neutral: #6b7380;
   --bar-track: #262d36;

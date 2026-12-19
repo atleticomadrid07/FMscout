@@ -1,6 +1,7 @@
 import type { Schemas } from '../../api/client'
 import { PlayerAvatar } from '../../components/PlayerAvatar'
 import styles from './Player.module.css'
+import { plural } from '../../lib/plural'
 
 type Player = Schemas['PlayerOut']
 
@@ -36,7 +37,7 @@ export function PlayerFacts({ player }: { player: Player }) {
         <Fact
           label="Average rating"
           value={rating.average === null ? '—' : rating.average.toFixed(2)}
-          note={`${rating.rated_matches} rated matches`}
+          note={plural(rating.rated_matches, 'rated match', 'rated matches')}
         />
         <Fact
           label="Position"
