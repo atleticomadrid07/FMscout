@@ -1,6 +1,6 @@
 # PLAN.md: Dual Soccer + FM Scouting Tool
 
-Last updated: 2026-12-19 (Phase 4 in progress: 4a to 4c-2 done, 4c-3 built; work moved to Claude Code in the repo). Decisions and the reasoning behind them are in [DECISIONS.md](DECISIONS.md). The approved data model is in [SCHEMA.md](SCHEMA.md). The API design is in [PHASE3_API.md](PHASE3_API.md); the UI design and its slices are in [PHASE4_UI.md](PHASE4_UI.md).
+Last updated: 2026-12-23 (Phase 4 in progress: 4a to 4c-3 done, 4d-1 and 4d-2 built; work moved to Claude Code in the repo on 2026-12-19). Decisions and the reasoning behind them are in [DECISIONS.md](DECISIONS.md). The approved data model is in [SCHEMA.md](SCHEMA.md). The API design is in [PHASE3_API.md](PHASE3_API.md); the UI design and its slices are in [PHASE4_UI.md](PHASE4_UI.md).
 
 ## Scope
 
@@ -47,7 +47,7 @@ Last updated: 2026-12-19 (Phase 4 in progress: 4a to 4c-2 done, 4c-3 built; work
 | 1 | Ingestion slice: EPL, one complete season → raw cache → canonical tables, upserts, resumable | Running twice gives an identical DB; resume works after a kill | 15–25 | **Done 2026-11-20.** EPL 2025/26 fully loaded; exit checks below all passed |
 | 2 | Aggregation + metrics engine: registry, per-90, null handling, position assignment, peer groups, percentiles, 6/8 split, position templates | Hand-checked per-90 values match; table-driven tests pass | 15–25 (+ 2d, 2e) | **Done 2026-11-21.** Two offline rebuilds give identical checksums; 26,693 percentiles across 8 groups; 554 tests |
 | 3 | Backend API: search, player, player-season, compare, peers, templates; provenance in every response | API contract tests pass | 6–10 | **Done 2026-11-22** (D-020): 13 endpoints, every slice verified on EPL 2025/26; 633 tests expected on the user's machine |
-| 4 | MVP UI: search, player profile (tabs, pizza/polygon), stat table, groups (rankings, scatter), comparison with position presets and stat swapping | **MVP done** | 25–40 | **In progress** (D-021, PHASE4_UI.md §11): 4a to 4c-2 done; 4c-3 (ranked against another position) built, awaiting the real-data check; next 4d |
+| 4 | MVP UI: search, player profile (tabs, pizza/polygon), stat table, groups (rankings, scatter), comparison with position presets and stat swapping | **MVP done** | 25–40 | **In progress** (D-021, PHASE4_UI.md §11): 4a to 4c-3 done; 4d split (D-024): 4d-1 (Groups page) and 4d-2 (profile Charts and Scatter tabs) built, awaiting the real-data check; next 4e |
 | 5 | Breadth: EPL backfill to 2021, rest of the top 5, incremental sync, coverage badges, team pages | | 10–20 | |
 | 6 | FM24 `.rtf` import: header detection, mapping file, snapshots, FM-vs-FM comparison | | 20–30 | |
 | 7 | FM ↔ real-world comparability layer | | 15–25 | |
@@ -91,7 +91,7 @@ Weekly hours vary and there's no target date. Track progress by phase, not by ca
 
 ### Phase 4 slices
 
-See PHASE4_UI.md §11 (4a ✅, 4b ✅, 4c-1 ✅, 4c-2 ✅, 4c-3 built, 4d, 4e, 4f, 4g, 4h).
+See PHASE4_UI.md §11 (4a ✅, 4b ✅, 4c-1 ✅, 4c-2 ✅, 4c-3 ✅, 4d-1 built, 4d-2 built, 4e, 4f, 4g, 4h).
 
 ## Crawl order
 

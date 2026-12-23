@@ -8,7 +8,7 @@ import type { ChartTokens } from './tokens'
 
 const MISSING = '-' // ECharts' "no value": no bar
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 

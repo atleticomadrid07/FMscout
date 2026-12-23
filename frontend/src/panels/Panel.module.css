@@ -171,3 +171,79 @@
   color: var(--warn-text);
   background: var(--warn-bg);
 }
+
+/* Distribution strips (StripsPanel, slice 4d-2) */
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.strips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strip {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.stripHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+}
+
+.stripSummary {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Dots are centred on their position; the inset keeps the ends' dots inside the panel. */
+.track {
+  position: relative;
+  height: 22px;
+  margin: var(--space-1) 8px 0;
+  background: linear-gradient(var(--grid), var(--grid)) center / 100% 1px no-repeat;
+}
+
+.stripDot,
+.stripFocus {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.stripDot {
+  width: 8px;
+  height: 8px;
+  background: var(--series-1);
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+.stripDot:hover {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.5);
+}
+
+.stripFocus {
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  background: var(--series-2);
+  border: 1.5px solid var(--surface);
+}
+
+/* Not in the group: compared with it, not one of it. */
+.stripOutside {
+  background: var(--surface);
+  border: 3px solid var(--series-2);
+}

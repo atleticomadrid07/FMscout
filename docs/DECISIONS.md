@@ -272,3 +272,16 @@ Design: `PHASE4_UI.md` (§10 decisions, §11 slices, §12 changes since the draf
 - **Unchanged:** he's ranked against the members only, never added (D-020 B), and labelled "outside his position".
 - **Consequence:** a player with no position group, or under the minutes for his own, gets percentiles against another position, by `/compare`'s rule for outsiders (at least 90 minutes on per-90 stats, minimum attempts on rates).
 - **Rejected:** a separate menu that ignores the template; a group that always follows the template (loses "winger stats against other strikers"); changing only the chart.
+
+## D-024 · 2026-12-21 · Slice 4d: Groups page, then the profile's Charts and Scatter tabs
+- **Split** (user): 4d-1 is the Groups page; 4d-2 the profile's Charts and Scatter tabs, reusing its scatter, so the user checks it on real data before it's reused.
+- **Rankings and Scatter as tabs** on the Groups page (user), **with more than one scatter** (user's addition): up to 4, each with its own x and y, in the URL as `plots=npxg:xa,shots:sca` (x:y). Invalid pairs are dropped (unknown, wrong position, same stat twice, repeated); with none left, the default. New scatters take the template's next pair not shown yet.
+- **Columns start from the position's template** (user), swapped with the 4c-2 picker and the same `swap=` format; `sort=` picks the column, and the API sorts (best first, as `report peers`). A new position clears columns, sort and scatters, and keeps the tab and threshold.
+- **Charts tab: dot strips only** (user): percentile bars would repeat the pizza and the Stats tab.
+- **Top right is always better** (user): a lower-is-better axis is reversed and marked ↓. Only members with a percentile on both stats are drawn (a rate on 1 of 1 attempts would otherwise sit far from the pack); the rest are counted under the chart. Medians are of the drawn players.
+- **Defaults (Claude's, stated in the plan):** npxG × xA for outfield positions, goals prevented × saves for keepers; the best 5 on both stats together and the best on each are named.
+- **No backend change:** `/groups/{role}` already serves both tabs (one request for the table, one per scatter).
+- **Rejected:** one long page with both views; a free list of columns (new controls and a second URL format); percentile bars on the Charts tab; raw axes with every member plotted.
+- **Added 2026-12-23 (user): several scatters on the profile too, kept in the URL** (`plots=`, option A): reload, back and shared links keep them; another player starts from the default. Rejected for now: also remembering them per position in browser storage (B), because a plain link could look different on two machines and 4g's saved templates/layouts are where remembered choices belong.
+- **The viewed player on a scatter or strip** is drawn from his own `/stats` lines (the profile's ranking), always named, larger; **hollow when he isn't a member** (another position or under the minutes), and then kept out of the medians and the counts: compared with the group, never added (D-020 B).
+- **Strips are plain HTML, not ECharts** (Claude's call while building): one chart needs fixed side margins for the stat names, leaving almost no plot at phone width; HTML rows reflow and follow the theme through CSS.

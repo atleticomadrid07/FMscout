@@ -14,6 +14,8 @@ type Props = {
   metrics: readonly Metric[]
   /** Codes on the chart now: listed, but not pickable. */
   shown: ReadonlySet<string>
+  /** What a shown stat is marked with; default "on the chart". */
+  takenLabel?: string
   current: Metric
   /** The template's own stat for this slot. */
   original: Metric
@@ -53,7 +55,8 @@ function PickerList({
   current,
   original,
   onPick,
-}: Pick<Props, 'metrics' | 'shown' | 'current' | 'original' | 'onPick'>) {
+  takenLabel = 'on the chart',
+}: Pick<Props, 'metrics' | 'shown' | 'current' | 'original' | 'onPick' | 'takenLabel'>) {
   const id = useId()
   const [text, setText] = useState('')
   const [active, setActive] = useState<string | null>(null)
@@ -147,7 +150,7 @@ function PickerList({
                     {info.model && <ModelBadge />}
                     {info.outcome && <OutcomeBadge />}
                   </span>
-                  {taken && <span className={styles.taken}>on the chart</span>}
+                  {taken && <span className={styles.taken}>{takenLabel}</span>}
                 </div>
               )
             })}

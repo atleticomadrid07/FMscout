@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 
 import { AppShell } from './components/AppShell'
+import { GroupsPage } from './pages/GroupsPage'
 import { HomePage } from './pages/HomePage'
 import { NotFound, Placeholder } from './pages/Placeholder'
 import { PlayerPage } from './pages/PlayerPage'
@@ -13,7 +14,8 @@ export function App() {
         <Route index element={<HomePage />} />
         <Route path="players" element={<PlayersPage />} />
         <Route path="players/:id" element={<PlayerPage />} />
-        <Route path="groups" element={<Placeholder title="Groups" slice="4d" />} />
+        <Route path="groups" element={<GroupsPage />} />
+        <Route path="groups/:role" element={<GroupsPage />} />
         <Route path="compare" element={<Placeholder title="Compare" slice="4e" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
