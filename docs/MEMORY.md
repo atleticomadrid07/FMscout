@@ -59,7 +59,25 @@
 - **Noticed, not fixed:** at phone width (390 px) the pizza's side labels are cut off (since 4c-1).
 - **Next:** the user checks Haaland against wingers, then 4d (Groups page, Charts and Scatter tabs).
 
-**Process notes:** run mypy as `uv run mypy src tests` (bare `uv run mypy` has no target). Run `ruff format`/`ruff check --fix` only on changed files (never touch `settings.py`'s missing newline). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Migration paste text goes as `.txt` (never a `.py` in `migrations/versions/`). Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. Fixture scope for end-to-end checks: `l_FIXT01.2025-2026` (players in `tests/conftest.py`). Dataviz palettes: validate every categorical palette (adjacent pairs, both modes) before shipping. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Scripted edits must match prettier-formatted text (assert each replacement).
+## Session 2026-12-21: slice 4d-1 (Groups page), D-024
+
+- The user committed and merged 4c-2 and 4c-3 (PR #7). Whether the Haaland real-data check of 4c-3 matched wasn't said.
+- **4d decisions (D-024):** split into 4d-1 (Groups page) and 4d-2 (profile Charts and Scatter tabs); Rankings and Scatter as tabs, **with more than one scatter** (the user's addition; up to 4); columns from the position's template; Charts tab is dot strips only; top right is always better.
+- **Removed** `claude_code_handoff.zip` and `slice_4c1.zip` from the repo (user's request; `git rm`, still in history).
+- **4d-1 built** on branch `slice-4d1` (uncommitted): `viewmodels/groupView.ts` (plots in the URL, scatter points, medians, labels, value formats), `charts/scatterOptions.ts`, `pages/GroupsPage.tsx` + `pages/groups/` (RankingsTab, ScatterTab, styles); routes `/groups` and `/groups/:role`; ECharts scatter, grid, mark-line and label-layout parts registered. No backend change, no new dependency. 121 frontend tests.
+- **Fixed on the way (pre-existing since 4c-1):** charts kept the old theme's colours after the light/dark toggle (ERRORS.md).
+- **Checked** in headless Chrome on the fixture season (positions list, sorting by keyboard, scatter add/change/remove, reload, back, dot hover and click, dark via the toggle, 390 px without page overflow). Not yet on real data.
+- **Next:** the user checks W npxG × xA (65 dots, Brooks/Mbeumo/Schade named top right) and the rankings against `report peers`; then 4d-2.
+
+## Session 2026-12-23: slice 4d-2 (profile Charts and Scatter tabs)
+
+- **User:** "this looks good so far" (4d-1, before the real-data check); wants **scatters on the profile too, kept on reload** → option A (URL `plots=`), "Recommended - Go". Recorded under D-024.
+- 4d-1 is **not committed** (no word to commit): saved as `slice_4d1.patch` + `slice_4d1_newfiles.tar` in the session scratchpad, then branch `slice-4d2` made from the working tree, so both slices are uncommitted on it.
+- **Built:** `components/ScatterBoard.tsx` (the Groups page's scatter cards, moved and shared; `pages/groups/ScatterTab.tsx` removed), the viewed player in `scatterOf` (`FocusPlayer`) and `stripsOf` in `viewmodels/groupView.ts`, `panels/useProfileGroup.ts`, `ScatterPanel`, `StripsPanel` (plain HTML strips), tabs Charts and Scatter in `panels/registry.ts`. No backend change, no dependency. 134 frontend tests.
+- **Checked** in headless Chrome on the fixture season (scatter tab, add, reload, Charts tab, Winger template → hollow outsider at 100th, dark via the toggle, 390 px, back). Not on real data.
+- **Next:** the user's real-data check of 4d-1 and 4d-2 (W scatter; Salah's strips against his Stats tab; Haaland with the Winger template hollow among the Ws), then commits; then 4e (Compare page).
+
+**Process notes:** run mypy as `uv run mypy src tests` (bare `uv run mypy` has no target). Run `ruff format`/`ruff check --fix` only on changed files (never touch `settings.py`'s missing newline). Tests run with `--import-mode=importlib` and no `__init__.py`: one `conftest.py`, test modules never import each other. Migration paste text goes as `.txt` (never a `.py` in `migrations/versions/`). Frontend checks: `npx tsc -b && npx oxlint && npx vitest run && npx vite build`. Fixture scope for end-to-end checks: `l_FIXT01.2025-2026` (players in `tests/conftest.py`). The user may have their own servers on 8000/5173 (real database): check the ports first and run the fixture pair on 8001 (`scouting serve --port 8001`) and 5174 (a Vite `createServer` script in the scratchpad proxying to 8001); never stop theirs. Dataviz palettes: validate every categorical palette (adjacent pairs, both modes) before shipping. oxlint warns (react/only-export-components) when a component file also exports a helper: put helpers in `src/lib/`. Scripted edits must match prettier-formatted text (assert each replacement).
 
 ## How the user works (summary; full list in CONTEXT.md §7)
 

@@ -33,6 +33,9 @@ export function useTheme(): { mode: ThemeMode; toggle: () => void } {
   const toggle = useCallback(() => {
     setMode((current) => {
       const next: ThemeMode = current === 'dark' ? 'light' : 'dark'
+      // Now, not in the effect: charts read the CSS tokens while rendering, and the effect
+      // would only run after that render, leaving them in the old theme's colours.
+      document.documentElement.dataset.theme = next
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, next)
       } catch {

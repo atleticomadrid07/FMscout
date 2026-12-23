@@ -1,6 +1,6 @@
 # CONTEXT.md: start here in a new session
 
-A complete briefing for Claude picking up this project cold. Read this first, then the docs it points to as needed. Last updated: 2026-11-22, after Phase 3 was finished. **Phase 4 has moved on since (4a to 4c-2 done, 4c-3 built): the newest session in MEMORY.md and PHASE4_UI.md are ahead of this file.** Since 2026-12-19 work happens in Claude Code in the repo; see the root `CLAUDE.md` §15.
+A complete briefing for Claude picking up this project cold. Read this first, then the docs it points to as needed. Last updated: 2026-11-22, after Phase 3 was finished. **Phase 4 has moved on since (4a to 4c-3 done, 4d-1 and 4d-2 built): the newest session in MEMORY.md and PHASE4_UI.md are ahead of this file.** Since 2026-12-19 work happens in Claude Code in the repo; see the root `CLAUDE.md` §15.
 
 **Docs (all in the repo's `docs/` folder, canonical since 2026-12-19):** DECISIONS.md (every decision, D-001 to D-023, with reasons) · SCHEMA.md (data model and rules) · PLAN.md (phases, slices, status, open questions) · PHASE3_API.md (the API as built: endpoints, code shape, details) · PHASE4_UI.md (the UI design and slices) · PITCHAPI_NOTES.md (verified API facts) · ERRORS.md (mistakes not to repeat) · MEMORY.md (session log) · TEMPLATE_OPTIONS.md (the option lists the template picks came from; the TOML file is authoritative) · ARCHITECTURE.md (layer and dependency rules; follow them). The repo's own README (rewritten at the Phase 2 close-out, "Using the API" section added at 3e) is the setup reference.
 
@@ -30,7 +30,7 @@ A dual scouting tool for Daryl Lee (computer engineering student). **Real-world 
 
 ## 3. Next tasks
 
-See the newest session in MEMORY.md and the slice table in PHASE4_UI.md §11 (next: the user's real-data check of 4c-3, then 4d).
+See the newest session in MEMORY.md and the slice table in PHASE4_UI.md §11 (next: the user's real-data check of 4d-1 and 4d-2, then 4e).
 
 ## 4. Code map (`backend/src/scouting/`)
 

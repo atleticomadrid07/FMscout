@@ -28,10 +28,15 @@ export function formatRate(rate: number | null, scale: StatLine['rate_scale']): 
   return fixed(rate, 2)
 }
 
+/** A per-90 value: distances in whole metres, everything else with two decimals. */
+export function formatPer90(value: number | null, kind: string): string {
+  if (value === null) return DASH
+  if (kind === 'distance') return `${whole(value)} m`
+  return fixed(value, 2)
+}
+
 function perNinety(line: StatLine): string {
-  if (line.per90 === null) return DASH
-  if (line.kind === 'distance') return `${whole(line.per90)} m`
-  return fixed(line.per90, 2)
+  return formatPer90(line.per90, line.kind)
 }
 
 function total(line: StatLine): string {
