@@ -1,6 +1,6 @@
 # PHASE4_UI.md: MVP UI design
 
-Status: **approved 2026-11-23 ("All recommended : Go"); 4a to 4c-2 built and accepted, 4c-3 built and merged 2026-12-19, 4d-1 (Groups page) built 2026-12-21 and 4d-2 (profile Charts and Scatter tabs) 2026-12-23, both awaiting the user's real-data check; work continues in Claude Code in the repo (2026-12-19).** Changes since the draft are listed in §12. Settled in the discussion (2026-11-22/23): ECharts; pizza plots, layered polygon (radar) charts for comparisons, scatter plots, bars; left menu; players only (all team pages in Phase 5); custom templates option (a) now; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
+Status: **approved 2026-11-23 ("All recommended : Go"); 4a to 4c-2 built and accepted, 4c-3 built and merged 2026-12-19, 4d-1 (Groups page) and 4d-2 (profile Charts and Scatter tabs) built 2026-12-21/23, checked by the user and merged 2026-12-24 (the Charts tab's look is to be redone after the MVP, PLAN backlog); work continues in Claude Code in the repo (2026-12-19).** Changes since the draft are listed in §12. Settled in the discussion (2026-11-22/23): ECharts; pizza plots, layered polygon (radar) charts for comparisons, scatter plots, bars; left menu; players only (all team pages in Phase 5); custom templates option (a) now; UI rules start as defaults and get tuned; light/dark plus ~8 preset colour themes wanted, presets not MVP unless easy.
 
 ## 1. Goal and exit criterion
 
@@ -123,9 +123,10 @@ Recorded as **D-021** in DECISIONS.md.
 | 4c-1 ✅ | Profile header + Radix tabs (Overview, Stats); panel architecture; ECharts wrapper + chart tokens; pizza (default) ↔ polygon toggle; template select; Output panel | Salah's Overview shows the W pizza = his W radar numbers; Polygon keeps the same stat order; Stats tab = the 4b table |
 | 4c-2 ✅ | Stat swapping: click a wedge/label or "Edit stats" → Radix popover picker (grouped, searchable), swaps in the URL (`swap=npxg:xg`), `GET /templates/check` | Swapping a stat redraws, survives a reload, and a goals swap shows the outcome warning |
 | 4c-3 (built) | Rank against another position on the whole profile: `against=` on `/stats` and `/template`, the template sets it, a header menu overrides it | Haaland with the Winger template: npxG 100th, shots 100th, box touches 89th, xA 17th of 65 Ws, as in the 3d `/compare` check |
-| 4d-1 (built) | Groups page: position picker, Rankings tab (template columns, swaps, sort), Scatter tab (1–4 scatters, `GroupScatter`) | W group npxG × xA: 65 dots, Brooks/Mbeumo/Schade labelled top-right as in `report peers`; rankings match `report peers` |
-| 4d-2 (built) | Player **Charts** tab (`DistributionStrip` per template stat) and **Scatter** tab (1–4 scatters like the Groups page, kept in the URL; the player marked in his group, also when ranked against another position) | Salah's strips and scatter dot match his Stats tab and `/groups`; added scatters survive a reload |
-| 4e | Compare page: player picker, `LayeredRadar` (≤ 3) / small multiples, `PercentileBars`, table, "rank against" selector, template/swap reuse, threshold | Salah + Mbeumo + Haaland against W: Haaland marked outside, numbers as in the 3d curl |
+| 4d-1 ✅ | Groups page: position picker, Rankings tab (template columns, swaps, sort), Scatter tab (1–4 scatters, `GroupScatter`) | W group npxG × xA: 65 dots, Brooks/Mbeumo/Schade labelled top-right as in `report peers`; rankings match `report peers` |
+| 4d-2 ✅ | Player **Charts** tab (`DistributionStrip` per template stat) and **Scatter** tab (1–4 scatters like the Groups page, kept in the URL; the player marked in his group, also when ranked against another position) | Salah's strips and scatter dot match his Stats tab and `/groups`; added scatters survive a reload |
+| 4e-1 | Compare page without charts (D-026): player picker (search + "Compare" on the profile), `players=` in the URL, table, "rank against" menu (default: each in his own position), threshold, template (first player's; switch per chip) and swaps | Salah + Mbeumo + Haaland against W: Haaland marked outside, numbers as in the 3d curl |
+| 4e-2 | Compare charts: Radar / Bars switch above the table; `LayeredRadar` (≤ 3), small multiples (4–6), grouped `PercentileBars` | The radar and bars match the table; Haaland's outline dashed and labelled against W |
 | 4f | **Form** tab (`FormLine`); home additions (only features that exist) | Salah's shots per match match `/matches` (gaps where null) |
 | 4g | Saved templates (option b) + **level 2 custom layouts** (pick and order the Overview panels; browser storage) | Save, reload, pick it again; rename/delete; export/import; a custom Overview survives a reload |
 | 4h | Close-out: README frontend section, docs, a final pass on the UI rules, bundle splitting if needed | MVP done |
@@ -133,6 +134,7 @@ Recorded as **D-021** in DECISIONS.md.
 ## 12. Changes since the draft (2026-11-28/29)
 
 - **Home is generic** (user, 2026-11-28): a snapshot of what the app offers, no stats, only features that exist. The "top 5 per position" idea is dropped for now.
+- **Home refresh** (user, 2026-12-24, D-025): replaces the line above. Count-up season figures, a rotating spotlight of curated players from a snapshot file (`npm run spotlight`; no requests per visit), hover cards. Built on branch `home-refresh` before 4e.
 - **Player photos** from `image_url`, initials as the fallback. The user confirmed PitchAPI's terms allow images, caching and hosting (2026-11-29; D-007 update pending).
 - **Percentiles shown as ordinals** ("88th") with the group named in the column header ("Percentile vs 33 STs"); "(N ranked)" only when it differs from the group size. Replaces "95 of 33", which read as a rank.
 - **Profile = header + tabs** (user, 2026-11-29): main info on top; tabs Overview · Stats · Charts · Scatter · Form. **Scatter is its own tab** (many metric pairs to explore).

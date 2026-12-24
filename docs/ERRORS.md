@@ -85,3 +85,9 @@ Approaches that failed, what fixed them, and what to remember. Check before sugg
 - **Cause:** `useTheme` set `data-theme` in an effect, which runs after the render; charts read the CSS tokens during the render (`useMemo`), so they read the old values. Earlier dark checks loaded pages already in dark mode, so they never toggled with a chart on screen.
 - **Fix:** `toggle` sets `data-theme` before React re-renders; `theme/useTheme.test.tsx` checks what a render sees.
 - **Remember:** anything read from the DOM during render must be updated before the state change, not in an effect. Check a theme by toggling it with the chart on screen, not only by loading the page in that theme.
+
+## 2026-12-24 · Home page pitch kept landing on the text (frontend, home refresh)
+- **Symptom:** the backdrop's pitch markings sat behind the cards, then ran through the intro text, and moved to a different spot at each window width (four placements tried).
+- **Cause:** the pitch was positioned against the viewport (`position: fixed`, `vw`/`vh` offsets) while the text and cards follow the content's own layout (sidebar, max-width, grid), so no viewport offset holds at every width.
+- **Fix:** only the glows (position doesn't matter) stay fixed to the viewport; the pitch is placed by the hero (`position: absolute` in a hero with `isolation: isolate`), centred at the spotlight's left edge, its near half masked out, and hidden when the hero stacks (< 820 px).
+- **Remember:** decoration that must avoid content is positioned relative to that content, never the viewport. Check every placement at two widths (1280 and 1440) and at 390.

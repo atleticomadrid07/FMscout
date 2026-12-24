@@ -1,21 +1,77 @@
 .home {
-  max-width: 900px;
+  max-width: 1040px;
 }
 
+/* Intro and spotlight side by side on wide screens, stacked below 820 px. */
 .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  gap: var(--space-6);
+  align-items: center;
   padding: var(--space-5) 0 var(--space-6);
+  /* Its own stacking context, so the pitch (z-index -1) sits behind the hero's content but
+   * above the page's glows. */
+  position: relative;
+  isolation: isolate;
 }
 
-.hero h1 {
-  font-size: 36px;
-  margin-bottom: var(--space-2);
+/* The pitch is centred at the spotlight's left edge (a 420 px column), a little right of the
+ * gap, because its tilted halfway line leans left as it rises: so it misses the intro text. */
+.pitch {
+  inset: 0 calc(420px - var(--space-2)) 0 auto;
+  width: 0;
 }
 
-.hero p {
+@media (width < 820px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Stacked, there's no free space beside the text: the glows alone. */
+  .pitch {
+    display: none;
+  }
+}
+
+.intro {
+  animation: rise var(--dur-slow) var(--ease-out) backwards;
+}
+
+.intro h1 {
+  font-size: 40px;
+  margin: 0 0 var(--space-2);
+}
+
+.lede {
   margin: 0;
-  max-width: 60ch;
+  max-width: 52ch;
   font-size: 17px;
   color: var(--text-muted);
+}
+
+.glance {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-6) 0 0;
+}
+
+.glance div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.glance dt {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.glance dd {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
 }
 
 .grid {
@@ -24,6 +80,7 @@
   gap: var(--space-4);
 }
 
+/* Cards come in one after another (--i set per card), then lift on hover. */
 .card {
   display: flex;
   flex-direction: column;
@@ -34,10 +91,19 @@
   border-radius: var(--radius);
   color: var(--text);
   text-decoration: none;
+  animation: rise var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 80ms);
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
 }
 
-a.card:hover {
+a.card:hover,
+a.card:focus-visible {
+  transform: translateY(-3px);
   border-color: var(--accent);
+  box-shadow: var(--shadow);
 }
 
 .card h2 {
@@ -56,8 +122,42 @@ a.card:hover {
   font-weight: 600;
 }
 
+.cta span {
+  display: inline-block;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+a.card:hover .cta span,
+a.card:focus-visible .cta span {
+  transform: translateX(4px);
+}
+
 .hint {
   margin-top: auto;
   font-size: 14px;
   color: var(--text-muted);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .card {
+    animation: none;
+  }
+
+  .card,
+  .cta span {
+    transition: none;
+  }
+
+  a.card:hover,
+  a.card:focus-visible {
+    transform: none;
+  }
 }

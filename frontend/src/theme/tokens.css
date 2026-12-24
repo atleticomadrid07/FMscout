@@ -41,6 +41,11 @@
   --bar-track: #e7e9ed;
   --grid: #e7e7e7;
   --baseline: #c2c2c2;
+  /* Home page background: mixed from the theme's own colours, so a preset theme gets a matching
+   * backdrop for free; a theme can still set these four directly. */
+  --home-bg-glow-1: color-mix(in srgb, var(--accent) 22%, transparent);
+  --home-bg-glow-2: color-mix(in srgb, var(--series-3) 18%, transparent);
+  --home-bg-lines: color-mix(in srgb, var(--accent) 38%, transparent);
 }
 
 [data-theme='dark'] {
@@ -73,6 +78,9 @@
   --bar-track: #262d36;
   --grid: #2a3038;
   --baseline: #474f5a;
+  --home-bg-glow-1: color-mix(in srgb, var(--accent) 22%, transparent);
+  --home-bg-glow-2: color-mix(in srgb, var(--series-3) 16%, transparent);
+  --home-bg-lines: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 :root {
@@ -87,4 +95,10 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --topbar-height: 56px;
   --sidebar-width: 200px;
+  /* Motion: transitions and entrances use these, and animate only transform, opacity or SVG
+   * paint (never layout); anything that moves checks prefers-reduced-motion. */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 420ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

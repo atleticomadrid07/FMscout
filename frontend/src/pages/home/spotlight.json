@@ -1,0 +1,346 @@
+{
+  "generated_at": "2026-12-24T17:40:10.116Z",
+  "provenance": {
+    "source": "pitchapi",
+    "scope": "l_4WFCIZ.2025-2026",
+    "competition": "Premier League",
+    "season": "2025/2026"
+  },
+  "season": {
+    "matches": 380,
+    "ranked_players": 345,
+    "positions": 8
+  },
+  "players": [
+    {
+      "id": "p_1reWwN",
+      "name": "Mohamed Salah",
+      "team": "Liverpool",
+      "image_url": "https://cdn.pitchapi.dev/images/players/723fd389d1a95cce11bfbd07e1934bedf1021f3b2694c929800caf16be3f7f61.webp",
+      "minutes": 2148,
+      "matches": 27,
+      "position": {
+        "role": "W",
+        "label": "Winger"
+      },
+      "group": {
+        "role": "W",
+        "size": 65,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "passes_into_box",
+          "label": "Passes into the box",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 2.974860335195531,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 96.15384615384616,
+          "ranked_among": 65
+        },
+        {
+          "metric": "touches_opp_box",
+          "label": "Touches in opposition box",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 7.835195530726257,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 94.61538461538461,
+          "ranked_among": 65
+        },
+        {
+          "metric": "shots",
+          "label": "Shots",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 2.8491620111731844,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 93.07692307692308,
+          "ranked_among": 65
+        }
+      ]
+    },
+    {
+      "id": "p_3WzTQX",
+      "name": "Erling Haaland",
+      "team": "Manchester City",
+      "image_url": "https://cdn.pitchapi.dev/images/players/f0d332c2f2545bdda52de6c3f8a1a3535674290dafa7c4e941b6c36994db6d50.webp",
+      "minutes": 2958,
+      "matches": 35,
+      "position": {
+        "role": "ST",
+        "label": "Striker"
+      },
+      "group": {
+        "role": "ST",
+        "size": 33,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "npxg",
+          "label": "Non-penalty xG",
+          "kind": "model",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.6775862068965517,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 98.48484848484848,
+          "ranked_among": 33
+        },
+        {
+          "metric": "shots",
+          "label": "Shots",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 3.8336713995943206,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 98.48484848484848,
+          "ranked_among": 33
+        },
+        {
+          "metric": "xgot",
+          "label": "xGOT",
+          "kind": "model",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.7013184584178499,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 98.48484848484848,
+          "ranked_among": 33
+        }
+      ]
+    },
+    {
+      "id": "p_48E2Ui",
+      "name": "Bryan Mbeumo",
+      "team": "Manchester United",
+      "image_url": "https://cdn.pitchapi.dev/images/players/6c6e20768e7c5772ae63603a7655e521803408f3589b4e10bd366a5bd52944d6.webp",
+      "minutes": 2621,
+      "matches": 33,
+      "position": {
+        "role": "W",
+        "label": "Winger"
+      },
+      "group": {
+        "role": "W",
+        "size": 65,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "npxg",
+          "label": "Non-penalty xG",
+          "kind": "model",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.41789393361312477,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 97.6923076923077,
+          "ranked_among": 65
+        },
+        {
+          "metric": "crosses_completed",
+          "label": "Cross completion %",
+          "kind": "fraction",
+          "basis": "rate",
+          "direction": "higher",
+          "per90": 1.2018313620755436,
+          "rate": 0.330188679245283,
+          "rate_scale": "share",
+          "pct": 97.5,
+          "ranked_among": 60
+        },
+        {
+          "metric": "shots",
+          "label": "Shots",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 2.5066768409004196,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 85.38461538461539,
+          "ranked_among": 65
+        }
+      ]
+    },
+    {
+      "id": "p_36Bxcp",
+      "name": "Declan Rice",
+      "team": "Arsenal",
+      "image_url": "https://cdn.pitchapi.dev/images/players/842a90e25d9c6e84c7fd8268f7e9ae0769b95f18bc9b79269542a50eb8d4ecb5.webp",
+      "minutes": 3099,
+      "matches": 36,
+      "position": {
+        "role": "CM",
+        "label": "Central midfielder (8)"
+      },
+      "group": {
+        "role": "CM",
+        "size": 48,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "progressive_carries",
+          "label": "Progressive carries",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 2.352371732817038,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 88.54166666666666,
+          "ranked_among": 48
+        },
+        {
+          "metric": "xa",
+          "label": "xA",
+          "kind": "model",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.20242013552758953,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 86.45833333333334,
+          "ranked_among": 48
+        },
+        {
+          "metric": "passes_final_third",
+          "label": "Passes into final third",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 8.480154888673766,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 82.29166666666666,
+          "ranked_among": 48
+        }
+      ]
+    },
+    {
+      "id": "p_1Y56LM",
+      "name": "Virgil van Dijk",
+      "team": "Liverpool",
+      "image_url": "https://cdn.pitchapi.dev/images/players/0410b422b6e7ed05e1eb5a821e39dde71031c1641a2ea46c1b2b523436669de5.webp",
+      "minutes": 3420,
+      "matches": 38,
+      "position": {
+        "role": "CB",
+        "label": "Centre-back"
+      },
+      "group": {
+        "role": "CB",
+        "size": 67,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "dribbled_past",
+          "label": "Dribbled past",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "lower",
+          "per90": 0.05263157894736842,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 0.7462686567164178,
+          "ranked_among": 67
+        },
+        {
+          "metric": "aerials_won",
+          "label": "Aerial duel success %",
+          "kind": "fraction",
+          "basis": "rate",
+          "direction": "higher",
+          "per90": 4.578947368421052,
+          "rate": 0.7435897435897436,
+          "rate_scale": "share",
+          "pct": 97.76119402985076,
+          "ranked_among": 67
+        },
+        {
+          "metric": "aerials_won_count",
+          "label": "Aerial duels won",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 4.578947368421052,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 96.26865671641791,
+          "ranked_among": 67
+        }
+      ]
+    },
+    {
+      "id": "p_3a9Axg",
+      "name": "Jordan Pickford",
+      "team": "Everton",
+      "image_url": "https://cdn.pitchapi.dev/images/players/427e93f5e179f0d5cf1e0a726046bf229b15184cc6d3428ecf110c536b7a821f.webp",
+      "minutes": 3420,
+      "matches": 38,
+      "position": {
+        "role": "GK",
+        "label": "Goalkeeper"
+      },
+      "group": {
+        "role": "GK",
+        "size": 25,
+        "min_minutes": 855
+      },
+      "stats": [
+        {
+          "metric": "progressive_passes",
+          "label": "Progressive passes",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.34210526315789475,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 94,
+          "ranked_among": 25
+        },
+        {
+          "metric": "sweeper_actions",
+          "label": "Sweeper actions",
+          "kind": "count",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.868421052631579,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 82,
+          "ranked_among": 25
+        },
+        {
+          "metric": "goals_prevented",
+          "label": "Goals prevented",
+          "kind": "model",
+          "basis": "per90",
+          "direction": "higher",
+          "per90": 0.09973684210526317,
+          "rate": null,
+          "rate_scale": null,
+          "pct": 74,
+          "ranked_among": 25
+        }
+      ]
+    }
+  ]
+}

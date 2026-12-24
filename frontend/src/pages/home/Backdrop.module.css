@@ -1,0 +1,87 @@
+/* Fixed to the viewport behind everything (z-index -1, no stacking context above it): the
+ * content scrolls over a still background. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  animation: drift 28s ease-in-out infinite alternate;
+}
+
+.glowA {
+  top: -30vmax;
+  left: -10vmax;
+  background: radial-gradient(closest-side, var(--home-bg-glow-1), transparent);
+}
+
+.glowB {
+  right: -25vmax;
+  bottom: -35vmax;
+  background: radial-gradient(closest-side, var(--home-bg-glow-2), transparent);
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+
+/* A tactics-board pitch, tilted away from the viewer. Its box is placed by the page; the pitch
+ * is centred in it. */
+.pitchBox {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.pitch {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1100px;
+  color: var(--home-bg-lines);
+  stroke: currentColor;
+  stroke-width: 2.5;
+  transform: translate(-50%, -50%) perspective(1400px) rotateX(55deg) rotateZ(-12deg);
+  /* Fades at the edges and fades out the near half, so the end nearest the intro (its boxes)
+   * never runs through the text: the centre circle and the far half show. */
+  mask-image:
+    radial-gradient(closest-side, #000 62%, transparent),
+    linear-gradient(to right, transparent 22%, #000 46%);
+  mask-composite: intersect;
+}
+
+/* The lines draw themselves in once (pathLength=1 on each shape makes the dash one length);
+ * stroke-dashoffset is SVG paint, not layout. */
+.pitch :is(rect, line, path, circle:not(.spot)) {
+  stroke-dasharray: 1;
+  animation: draw 2.4s var(--ease-out) 200ms backwards;
+}
+
+.spot {
+  fill: currentColor;
+  stroke: none;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .pitch :is(rect, line, path, circle) {
+    animation: none;
+  }
+}
