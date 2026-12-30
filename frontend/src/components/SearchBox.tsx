@@ -1,10 +1,12 @@
-/** Player search in the top bar: type 2+ letters, pick with the mouse or ↑ ↓ Enter.
- * Enter with nothing highlighted opens the full results page. Accessible as an ARIA combobox. */
+/** Player search: type 2+ letters, pick with the mouse or ↑ ↓ Enter. Accessible as an ARIA
+ * combobox. In the top bar a pick opens the player and Enter with nothing highlighted opens
+ * the full results page; with `onPick` (the Compare page) a pick is handed back instead and
+ * Enter takes the first result. */
 import { keepPreviousData } from '@tanstack/react-query'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 
-import { $api, errorMessage } from '../api/client'
+import { $api, errorMessage, type Schemas } from '../api/client'
 import { useDebounced } from '../lib/useDebounced'
 import { withScope } from '../state/scope'
 import styles from './SearchBox.module.css'
@@ -13,7 +15,27 @@ const MIN_LENGTH = 2
 const LIMIT = 8
 export const SEARCH_DEBOUNCE_MS = 250
 
-export function SearchBox({ scope }: { scope: string | undefined }) {
+type Hit = Schemas['SearchHitOut']
+
+type Props = {
+  scope: string | undefined
+  /** Instead of opening the player: hand the pick back. */
+  onPick?: (hit: Hit) => void
+  label?: string
+  placeholder?: string
+  /** Ids not to offer (already picked). */
+  exclude?: ReadonlySet<string>
+  disabled?: boolean
+}
+
+export function SearchBox({
+  scope,
+  onPick,
+  label = 'Search players',
+  placeholder = 'Search players…',
+  exclude,
+  disabled = false,
+}: Props) {
   const navigate = useNavigate()
   const listId = useId()
   const [text, setText] = useState('')
@@ -28,7 +50,8 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
     { params: { query: { scope: scope ?? '', q, limit: LIMIT } } },
     { enabled, placeholderData: keepPreviousData },
   )
-  const hits = enabled ? (search.data?.results ?? []) : []
+  const results = enabled ? (search.data?.results ?? []) : []
+  const hits = exclude ? results.filter((hit) => !exclude.has(hit.id)) : results
   const showList = open && text.trim().length >= MIN_LENGTH
 
   function reset() {
@@ -37,9 +60,10 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
     setActive(-1)
   }
 
-  function openPlayer(id: string) {
+  function openPlayer(hit: Hit) {
     reset()
-    navigate(withScope(`/players/${id}`, scope))
+    if (onPick) onPick(hit)
+    else navigate(withScope(`/players/${hit.id}`, scope))
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -52,9 +76,9 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
       setActive((i) => (hits.length ? (i <= 0 ? hits.length - 1 : i - 1) : -1))
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      const hit = hits[active]
-      if (hit) openPlayer(hit.id)
-      else if (text.trim().length >= MIN_LENGTH) {
+      const hit = hits[active] ?? (onPick ? hits[0] : undefined)
+      if (hit) openPlayer(hit)
+      else if (!onPick && text.trim().length >= MIN_LENGTH) {
         const query = text.trim()
         reset()
         navigate(withScope('/players', scope, { q: query }))
@@ -70,14 +94,14 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
   return (
     <div className={styles.wrap}>
       <label className="visually-hidden" htmlFor={`${listId}-input`}>
-        Search players
+        {label}
       </label>
       <input
         id={`${listId}-input`}
         className={styles.input}
         type="search"
-        placeholder={scope ? 'Search players…' : 'Loading seasons…'}
-        disabled={!scope}
+        placeholder={scope ? placeholder : 'Loading seasons…'}
+        disabled={!scope || disabled}
         autoComplete="off"
         role="combobox"
         aria-expanded={showList}
@@ -98,7 +122,9 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
         <ul id={listId} role="listbox" className={styles.list} aria-label="Players">
           {search.isError && <li className={styles.note}>{errorMessage(search.error)}</li>}
           {!search.isError && enabled && search.isFetched && hits.length === 0 && (
-            <li className={styles.note}>No players match “{q}”.</li>
+            <li className={styles.note}>
+              {results.length > 0 ? 'Already added.' : `No players match “${q}”.`}
+            </li>
           )}
           {!search.isError && (!enabled || (!search.isFetched && hits.length === 0)) && (
             <li className={styles.note}>Searching…</li>
@@ -113,7 +139,7 @@ export function SearchBox({ scope }: { scope: string | undefined }) {
               // mousedown, not click: it fires before the input's blur closes the list
               onMouseDown={(e) => {
                 e.preventDefault()
-                openPlayer(hit.id)
+                openPlayer(hit)
               }}
               onMouseEnter={() => setActive(index)}
             >

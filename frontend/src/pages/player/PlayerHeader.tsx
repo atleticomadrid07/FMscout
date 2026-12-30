@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import type { Schemas } from '../../api/client'
 import { PlayerAvatar } from '../../components/PlayerAvatar'
 import styles from './Player.module.css'
@@ -10,7 +12,8 @@ const ROLE_SOURCE = {
   listed: 'from his listed position (no starts)',
 } as const
 
-export function PlayerHeader({ player }: { player: Player }) {
+/** `children`: actions at the right of the header (the profile's Compare link). */
+export function PlayerHeader({ player, children }: { player: Player; children?: ReactNode }) {
   const teams = player.teams.map((t) => t.name).join(' → ') || 'No team'
   return (
     <header className={styles.header}>
@@ -23,6 +26,7 @@ export function PlayerHeader({ player }: { player: Player }) {
           {player.provenance.season}
         </p>
       </div>
+      {children && <div className={styles.headerActions}>{children}</div>}
     </header>
   )
 }

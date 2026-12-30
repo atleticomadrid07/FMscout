@@ -1,12 +1,12 @@
 import { Tabs } from 'radix-ui'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import { $api } from '../api/client'
 import { GroupBadge } from '../components/Badges'
 import { ErrorNote, Loading } from '../components/Status'
 import { PANELS, TABS } from '../panels/registry'
 import type { PanelContext } from '../panels/types'
-import { useScope } from '../state/scope'
+import { useScope, withScope } from '../state/scope'
 import { rankedRole, templatesFor } from '../viewmodels/rankGroup'
 import { AgainstSelect } from './player/AgainstSelect'
 import { CoverageNotes } from './player/CoverageNotes'
@@ -78,7 +78,11 @@ export function PlayerPage() {
   return (
     <div className={styles.page}>
       <section className={styles.profile} aria-label="Player">
-        <PlayerHeader player={p} />
+        <PlayerHeader player={p}>
+          <Link className={styles.compareLink} to={withScope('/compare', key, { players: p.id })}>
+            Compare
+          </Link>
+        </PlayerHeader>
         <PlayerFacts player={p} />
         <div className={styles.groupRow}>
           <p className={styles.groupLine}>
