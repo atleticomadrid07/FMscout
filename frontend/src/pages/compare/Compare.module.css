@@ -1,0 +1,349 @@
+/* Controls, chips and the table share the Groups page's look (composes), so the two tables
+ * can't drift apart. */
+.page {
+  max-width: 1200px;
+}
+
+.intro {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+}
+
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.player a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.player a:hover {
+  text-decoration: underline;
+}
+
+.playerMeta {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.playerActions {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+}
+
+.linkButton {
+  padding: 2px var(--space-2);
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  background: var(--accent-soft);
+}
+
+.remove {
+  composes: linkButton;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.missing {
+  color: var(--danger-text);
+}
+
+.picker {
+  max-width: 360px;
+  margin-bottom: var(--space-4);
+}
+
+.controls {
+  composes: controls from '../groups/Groups.module.css';
+}
+
+.field {
+  composes: field from '../groups/Groups.module.css';
+}
+
+.note {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+
+.toolbar {
+  composes: toolbar from '../groups/Groups.module.css';
+}
+
+.caption {
+  composes: caption from '../groups/Groups.module.css';
+}
+
+.buttons {
+  composes: buttons from '../groups/Groups.module.css';
+}
+
+.button {
+  composes: button from '../groups/Groups.module.css';
+}
+
+.chips {
+  composes: chips from '../groups/Groups.module.css';
+}
+
+.chip {
+  composes: chip from '../groups/Groups.module.css';
+}
+
+.chipSwapped {
+  composes: chipSwapped from '../groups/Groups.module.css';
+}
+
+.scroll {
+  composes: scroll from '../groups/Groups.module.css';
+  /* Contains the visually hidden "(best)" labels (position: absolute): without it they're
+   * placed against the page and widen it on a phone. */
+  position: relative;
+}
+
+.table {
+  composes: rankings from '../groups/Groups.module.css';
+}
+
+.num {
+  composes: num from '../groups/Groups.module.css';
+}
+
+.sticky {
+  composes: sticky from '../groups/Groups.module.css';
+}
+
+.pct {
+  composes: pct from '../groups/Groups.module.css';
+}
+
+.provenance {
+  composes: provenance from '../groups/Groups.module.css';
+}
+
+.head {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.head a {
+  color: inherit;
+}
+
+.headMeta {
+  display: block;
+  font-weight: 400;
+}
+
+.outside {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 400;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.section th {
+  padding-top: var(--space-3);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The row's best value: weight plus a marker, not colour alone. */
+.best {
+  font-weight: 700;
+}
+
+.best::before {
+  content: '▲ ';
+  color: var(--accent);
+  font-size: 9px;
+  vertical-align: 1px;
+}
+
+/* --- Charts (4e-2) --- */
+.charts {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.chartBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.chartBar .caption {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.toggle button {
+  padding: 4px var(--space-3);
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.toggle button[data-state='on'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.multiples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.multiple {
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.multiple h3 {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--bar-colour);
+}
+
+.barGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.barStat {
+  margin: 0 0 var(--space-1);
+  font-size: 13px;
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barItem {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) 1fr minmax(3.5em, auto);
+  gap: var(--space-2);
+  align-items: center;
+  font-size: 12px;
+}
+
+.barName {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barTrack {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--bar-track);
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--bar-colour);
+}
+
+/* Ranked outside his own position: hollow, as his dot on the scatter. */
+.barOutside .barFill {
+  background: transparent;
+  border: 2px solid var(--bar-colour);
+}
+
+.barRank {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

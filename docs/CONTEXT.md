@@ -30,7 +30,7 @@ A dual scouting tool for Daryl Lee (computer engineering student). **Real-world 
 
 ## 3. Next tasks
 
-See the newest session in MEMORY.md and the slice table in PHASE4_UI.md §11 (next: 4e, the Compare page).
+See the newest session in MEMORY.md and the slice table in PHASE4_UI.md §11 (4e-1 and 4e-2, the Compare page, built; next: 4f, the Form tab).
 
 ## 4. Code map (`backend/src/scouting/`)
 

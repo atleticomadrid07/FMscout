@@ -24,7 +24,7 @@ function Where() {
   return <output data-testid="where">{location.pathname + location.search}</output>
 }
 
-function setup() {
+function setup(props: Partial<Parameters<typeof SearchBox>[0]> = {}) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = new URL(request.url)
     expect(url.pathname).toBe('/api/v1/players/search')
@@ -37,7 +37,7 @@ function setup() {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/']}>
-        <SearchBox scope={SCOPE} />
+        <SearchBox scope={SCOPE} {...props} />
         <Where />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -92,5 +92,33 @@ describe('SearchBox', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('listbox')).toBeNull()
     expect(input.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('SearchBox_OnPick_HandsThePickBackInsteadOfNavigating', async () => {
+    const user = userEvent.setup()
+    const onPick = vi.fn()
+    const { input } = setup({ onPick })
+    await user.type(input, 'cal')
+    await screen.findAllByRole('option')
+    await user.keyboard('{Enter}') // nothing highlighted: the first result
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'p_CST01' }))
+    expect(screen.getByTestId('where').textContent).toBe('/')
+    expect((input as HTMLInputElement).value).toBe('')
+  })
+
+  it('SearchBox_Exclude_HidesPickedPlayers', async () => {
+    const user = userEvent.setup()
+    const { input } = setup({ onPick: vi.fn(), exclude: new Set(['p_CST01']) })
+    await user.type(input, 'cal')
+    const options = await screen.findAllByRole('option')
+    expect(options).toHaveLength(1)
+    expect(options[0]?.textContent).toContain('Example Athletic')
+  })
+
+  it('SearchBox_AllExcluded_SaysAlreadyAdded', async () => {
+    const user = userEvent.setup()
+    const { input } = setup({ onPick: vi.fn(), exclude: new Set(['p_CST01', 'p_AST01']) })
+    await user.type(input, 'cal')
+    expect(await screen.findByText('Already added.')).toBeTruthy()
   })
 })

@@ -91,7 +91,7 @@ Weekly hours vary and there's no target date. Track progress by phase, not by ca
 
 ### Phase 4 slices
 
-See PHASE4_UI.md §11 (4a ✅, 4b ✅, 4c-1 ✅, 4c-2 ✅, 4c-3 ✅, 4d-1 ✅, 4d-2 ✅, 4e, 4f, 4g, 4h).
+See PHASE4_UI.md §11 (4a ✅, 4b ✅, 4c-1 ✅, 4c-2 ✅, 4c-3 ✅, 4d-1 ✅, 4d-2 ✅, 4e-1 built, 4e-2 built, 4f, 4g, 4h).
 
 ## Crawl order
 
@@ -152,4 +152,5 @@ Verified details are in [PITCHAPI_NOTES.md](PITCHAPI_NOTES.md).
 - **Possession-adjusted volume stats** (D-019).
 - **Charts tab display** (user, 2026-12-24: "not the biggest fan of the current display … we can fix that after the MVP"): redesign the distribution strips (4d-2). Ask what to change first.
 - **Pizza side labels clipped at phone width** (390 px; since 4c-1).
+- **More Compare page functionality** (user, 2026-12-30, after checking 4e-1: "i want to add more functionality in the future, but that's a post MVP"). Not specified yet: ask what first. Already noted ideas: adding players from the Groups rankings (D-026), carrying the profile's template and swaps into Compare.
 - **Photos in search results and compare** (search hits don't carry `image_url` yet).

@@ -138,3 +138,12 @@ describe('who he is ranked against', () => {
     expect(groupsAsked()).toEqual([null])
   })
 })
+
+describe('the Compare link', () => {
+  it('PlayerPage_CompareLink_StartsACompareWithHim', async () => {
+    setup()
+    const header = await screen.findByRole('region', { name: 'Player' })
+    const link = within(header).getByRole('link', { name: 'Compare' })
+    expect(link.getAttribute('href')).toBe(`/compare?players=p_1&s=${SCOPE}`)
+  })
+})
